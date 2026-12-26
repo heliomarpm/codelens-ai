@@ -4,7 +4,7 @@ import { cfg, effectiveChoice, PROVIDER_LABEL } from "../core/config";
 import { describe, getRuntime, log } from "../core/runtime";
 import { readyOrChoose } from "../execution/providers-ui";
 import * as providers from "../utils/providers";
-import { acquireRepository, type ChangedFile, collectChanges, gitExec, type GitRepository } from "./client";
+import { acquireRepository, type ChangedFile, collectChanges, type GitRepository, gitExec } from "./client";
 import { completeWithRetry, loadCommitInstructions, reportCommitError, resolveEmoji, runCommitTask } from "./commit-service";
 
 interface PlanContext {
