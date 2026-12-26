@@ -10,6 +10,7 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 - **A IA que você já tem:** GitHub Copilot ou a sua própria chave de API (Anthropic, OpenAI, Gemini, DeepSeek) ou modelo local (Ollama).
 
 ## Requisitos
+
 - VS Code 1.95 ou superior (ou um fork compatível). **GitHub Copilot é opcional**: sem ele, use um provedor por API.
 - Uma extensão da linguagem que forneça *document symbols* (ex.: C# Dev Kit para C#, PHP IntelliSense/Intelephense para PHP).
 - Linguagens no CodeLens por padrão: C#, TypeScript/JavaScript (e React), PHP, Python, Java, Go, Rust, Vue, Kotlin, Swift, Dart, C e C++
@@ -20,6 +21,7 @@ em funções de constantes (`const f = () => {}`) e em funções-propriedade (`f
 Para ter os botões no próprio objeto (como numa classe), inclua `"Object"` em `codelensAi.symbolKinds`.
 
 ## Privacidade e telemetria
+
 - A extensão **não coleta telemetria**.
 - Com o provedor **Copilot**, os trechos seguem as regras do GitHub Copilot. Com um provedor **por API**, o trecho selecionado
   (e o seu prompt) é enviado ao provedor escolhido. O **Ollama** mantém tudo na sua máquina.
@@ -27,10 +29,12 @@ Para ter os botões no próprio objeto (como numa classe), inclua `"Object"` em 
   `localhost`). Se o código for do trabalho, confira a política da sua empresa antes de usar provedores externos.
 
 ## Instalação local (.vsix)
+
 Extensões › menu `⋯` › **Install from VSIX…**, ou `code --install-extension codelens-ai-<versão>.vsix`.
 Versões novas atualizam a instalação existente.
 
 ## Ações
+
 Na linha: **Refatorar · Robustecer · Clean Code · Documentar · Testes · Mais…**
 Em **Mais…**: Explicar, Revisar, Otimizar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
 (abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
@@ -40,7 +44,9 @@ ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hide
 mesmo efeito. O comando por teclado (**Escolher ação para o símbolo atual**) continua listando tudo.
 
 ## Mensagens de commit
+
 Onde encontrar **CodeLens AI: Gerar mensagem de commit** no Source Control:
+
 - no menu `...` (More Actions) do cabeçalho do grupo **Changes** ou **Staged Changes** (também no clique direito do cabeçalho);
 - no menu `...` (More Actions) do título do Source Control;
 - no botão ✨ do campo de mensagem (só aparece se o espaço não estiver ocupado pelo botão de outra extensão, como o do Copilot);
@@ -50,7 +56,7 @@ Usa os arquivos *staged*; se nada estiver preparado, oferece usar as alteraçõe
 alterações não preparadas. O texto vai para o campo de
 mensagem, e você revisa antes de commitar. Nada é commitado ou enviado (push) pela extensão.
 
-```
+```txt
 feat(auth): ✨ adiciona login com token de acesso
 
 fix(api)!: 💥 remove o campo legado "cpf" da resposta
@@ -71,10 +77,11 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
   de fora), nome da branch e os últimos 10 assuntos de commit. Com provedor por API, isso vai para o provedor escolhido.
 
 ## Provedores de IA
+
 `codelensAi.provider` (comando **CodeLens AI: Escolher provedor de IA**, global ou por workspace):
 
 | Provedor | Chave | Observação |
-|---|---|---|
+| --- | --- | --- |
 | **GitHub Copilot** (padrão) | não | `via: chat` usa o modelo do chat e explica no chat |
 | Anthropic | sim | API própria (Messages) |
 | OpenAI, Gemini API, DeepSeek | sim | protocolo compatível com OpenAI |
@@ -97,18 +104,21 @@ Os nomes de modelo mudam rápido, então os exemplos usam `NOME-DO-MODELO`. Para
 **CodeLens AI: Escolher modelo**: ele lista os modelos do provedor e grava a escolha por você.
 
 **1. Trocar tudo para outro provedor** (ex.: DeepSeek). Antes, rode **Definir chave de API**.
+
 ```json
 "codelensAi.provider": "deepseek",
 "codelensAi.providers": { "deepseek": { "model": "NOME-DO-MODELO" } }
 ```
 
 **2. Modelo local com Ollama** (sem chave; use o nome que aparece em `ollama list`)
+
 ```json
 "codelensAi.provider": "ollama",
 "codelensAi.providers": { "ollama": { "model": "NOME-DO-MODELO-BAIXADO" } }
 ```
 
 **3. Outro serviço compatível** (ex.: OpenRouter, LM Studio, Azure). A chave é opcional (**Definir chave de API › Outro**).
+
 ```json
 "codelensAi.provider": "custom",
 "codelensAi.providers": {
@@ -117,6 +127,7 @@ Os nomes de modelo mudam rápido, então os exemplos usam `NOME-DO-MODELO`. Para
 ```
 
 **4. Copilot como padrão, mas um modelo diferente em algumas ações** (`actionOverrides`, pelo id da ação)
+
 ```json
 "codelensAi.provider": "copilot",
 "codelensAi.actionOverrides": {
@@ -124,12 +135,15 @@ Os nomes de modelo mudam rápido, então os exemplos usam `NOME-DO-MODELO`. Para
   "refactor": { "provider": "anthropic", "model": "NOME-DO-MODELO" }
 }
 ```
+
 Aqui Documentar e Refatorar rodam direto por API (sem chat); as demais continuam no Copilot.
 
 **5. Só trocar o modelo de uma ação que usa o Copilot** (apenas ações diretas, como Documentar)
+
 ```json
 "codelensAi.actionOverrides": { "doc": { "model": "ID-DO-MODELO-DO-COPILOT" } }
 ```
+
 O ID aparece em **Escolher modelo** (com o provedor em Copilot). Ações via chat sempre usam o modelo selecionado no chat.
 
 **6. Um provedor por projeto:** coloque `"codelensAi.provider"` no `.vscode/settings.json` do workspace
@@ -139,6 +153,7 @@ configurações de usuário.
 Ids das ações: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `review`, `optimize`, `security`, `modernize`, `split`, `custom`.
 
 ## Como funciona (provedor Copilot)
+
 - **Via chat** (padrão de Refatorar, Robustecer e Clean Code): o clique abre o chat do Copilot com `@codelens` já enviado.
   Usa o **modelo selecionado no chat**, aplica a mudança no arquivo e escreve ali a explicação do que mudou.
 - **Direta** (padrão de Documentar): sem abrir o chat. Substitui o docblock existente (ou cria um) acima da assinatura;
@@ -148,6 +163,7 @@ Ids das ações: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `revie
 - `Ctrl+Z` desfaz. Se o arquivo mudar durante a geração, nada é aplicado.
 
 ## Configuração
+
 - `codelensAi.applyMode`: `apply` (padrão) ou `diff` (mostra o diff e pergunta).
 - `codelensAi.actions`: adicione/edite ações. Variáveis: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
   `type`: `replace` | `doc` | `newFile` | `chat`. `via`: `chat` | `direct`.
@@ -160,7 +176,8 @@ Requer GitHub Copilot e uma extensão de linguagem que forneça *document symbol
 Configurações antigas `cleanLens.*` são migradas na primeira execução. Depois você pode apagá-las do `settings.json`.
 
 ## Desenvolvimento
-```
+
+```bash
 npm install
 npm run compile
 npm test
