@@ -9,17 +9,43 @@ import {
   extractCode,
   identOf,
   signatureLine,
+  splitAnswer,
 } from './text';
 
 type ActionType = 'replace' | 'doc' | 'newFile' | 'chat';
+type Via = 'chat' | 'direct';
 
 interface LensAction {
   id: string;
   title: string;
   prompt: string;
   type?: ActionType;
+  via?: Via;
   enabled?: boolean;
 }
+
+interface Job {
+  uri: vscode.Uri;
+  sigLine: number;
+  endLine: number;
+  name: string;
+  action: LensAction;
+  at: number;
+}
+
+interface Prepared {
+  job: Job;
+  doc: vscode.TextDocument;
+  lines: string[];
+  top: number;
+  version: number;
+  basePrompt: string;
+  type: Exclude<ActionType, 'chat'>;
+}
+
+const SECTION = 'codelensAi';
+const cfg = () => vscode.workspace.getConfiguration(SECTION);
+const splitLines = (text: string) => text.split(/\r?\n/);
 
 const KIND_MAP: Record<string, vscode.SymbolKind> = {
   Class: vscode.SymbolKind.Class,
@@ -40,24 +66,33 @@ const CONTAINERS = new Set<vscode.SymbolKind>([
   vscode.SymbolKind.Object,
 ]);
 
-const FORMAT_HINT: Record<Exclude<ActionType, 'chat'>, string> = {
-  replace:
-    'FORMATO DA RESPOSTA: responda SOMENTE com um único bloco de código contendo o trecho completo reescrito (mesma linguagem), sem texto antes ou depois do bloco.',
-  doc:
-    'FORMATO DA RESPOSTA: responda SOMENTE com um único bloco de código contendo apenas o comentário de documentação, sem a assinatura nem o corpo do método.',
-  newFile:
-    'FORMATO DA RESPOSTA: responda SOMENTE com um único bloco de código contendo o arquivo de testes completo, sem texto antes ou depois do bloco.',
+const WHAT: Record<Exclude<ActionType, 'chat'>, string> = {
+  replace: 'o trecho completo reescrito (mesma linguagem)',
+  doc: 'apenas o comentário de documentação, sem a assinatura nem o corpo do método',
+  newFile: 'o arquivo de testes completo',
 };
 
-const cfg = () => vscode.workspace.getConfiguration('cleanLens');
+function formatHint(type: Exclude<ActionType, 'chat'>, withExplanation: boolean): string {
+  return withExplanation
+    ? `FORMATO DA RESPOSTA: um único bloco de código contendo ${WHAT[type]}, seguido de uma explicação curta em português (até 6 tópicos) do que mudou e por quê. Nada antes do bloco de código.`
+    : `FORMATO DA RESPOSTA: responda SOMENTE com um único bloco de código contendo ${WHAT[type]}, sem texto antes ou depois do bloco.`;
+}
+
+let state: vscode.Memento;
+let pending: Job | undefined;
 
 function activeActions(): LensAction[] {
   return cfg().get<LensAction[]>('actions', []).filter(a => a.enabled !== false);
 }
 
-const splitLines = (text: string) => text.split(/\r?\n/);
+function viaOf(a: LensAction): Via {
+  if (a.via) return a.via;
+  return a.type === 'doc' || a.type === 'newFile' ? 'direct' : 'chat';
+}
 
-class CleanLensProvider implements vscode.CodeLensProvider {
+// ───────────────────────── CodeLens ─────────────────────────
+
+class CodeLensAiProvider implements vscode.CodeLensProvider {
   private readonly emitter = new vscode.EventEmitter<void>();
   readonly onDidChangeCodeLenses = this.emitter.event;
 
@@ -103,7 +138,7 @@ class CleanLensProvider implements vscode.CodeLensProvider {
                 new vscode.CodeLens(at, {
                   title: a.title,
                   tooltip: `${a.title}: ${s.name}`,
-                  command: 'cleanLens.run',
+                  command: 'codelensAi.run',
                   arguments: [doc.uri, sig, s.range.end.line, s.name, a.id],
                 })
               );
@@ -119,40 +154,22 @@ class CleanLensProvider implements vscode.CodeLensProvider {
   }
 }
 
-function render(template: string, vars: Record<string, string>): string {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '');
-}
-
-async function sendToChat(prompt: string, reason?: string) {
-  const chatCommand = cfg().get<string>('chatCommand', 'workbench.action.chat.open');
-  try {
-    await vscode.commands.executeCommand(chatCommand, { query: prompt });
-  } catch {
-    await vscode.env.clipboard.writeText(prompt);
-    vscode.window.showWarningMessage(
-      `Clean Lens: não consegui abrir o chat (${chatCommand}). O prompt foi copiado para a área de transferência.`
-    );
-    return;
-  }
-  if (reason) vscode.window.showInformationMessage(`Clean Lens: ${reason}`);
-}
+// ───────────────────────── Modelo ─────────────────────────
 
 async function pickModel(): Promise<vscode.LanguageModelChat | undefined> {
-  const id = cfg().get<string>('modelId', '');
-  const models = await vscode.lm.selectChatModels(id ? { id } : { vendor: 'copilot' });
-  if (models.length) return models[0];
+  // Ações diretas não têm acesso ao seletor do chat: usa o modelo fixado, senão o último visto no chat.
+  const id = cfg().get<string>('modelId', '') || state.get<string>('lastChatModelId', '');
   if (id) {
-    const any = await vscode.lm.selectChatModels({ vendor: 'copilot' });
-    return any[0];
+    const m = await vscode.lm.selectChatModels({ id });
+    if (m.length) return m[0];
   }
-  return undefined;
+  return (await vscode.lm.selectChatModels({ vendor: 'copilot' }))[0];
 }
 
-/** Devolve o texto da resposta, ou undefined se o usuário cancelou. Lança erro se não houver modelo/acesso. */
 async function askModel(prompt: string, title: string): Promise<string | undefined> {
   return vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title, cancellable: true },
-    async (_progress, token) => {
+    async (_p, token) => {
       const model = await pickModel();
       if (!model) throw new Error('Nenhum modelo de linguagem disponível (instale/entre no GitHub Copilot).');
       const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token);
@@ -163,7 +180,8 @@ async function askModel(prompt: string, title: string): Promise<string | undefin
   );
 }
 
-// Provedor de conteúdo para o modo "diff".
+// ───────────────────────── Aplicação no código ─────────────────────────
+
 const proposals = new Map<string, string>();
 class ProposalProvider implements vscode.TextDocumentContentProvider {
   provideTextDocumentContent(uri: vscode.Uri): string {
@@ -192,94 +210,208 @@ async function applyEdit(doc: vscode.TextDocument, e: LineEdit): Promise<boolean
   return vscode.workspace.applyEdit(we);
 }
 
-async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: string, actionId: string) {
-  const action = activeActions().find(a => a.id === actionId);
-  if (!action) {
-    vscode.window.showWarningMessage(`Clean Lens: ação "${actionId}" não encontrada.`);
-    return;
-  }
-
-  const doc = await vscode.workspace.openTextDocument(uri);
-  const editor = await vscode.window.showTextDocument(doc);
+async function prepare(job: Job): Promise<Prepared | undefined> {
+  const doc = await vscode.workspace.openTextDocument(job.uri);
+  await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
   const lines = splitLines(doc.getText());
-  const top = declarationTop(lines, sigLine);
-  const code = dedent(lines.slice(top, endLine + 1).join('\n'));
-
-  const basePrompt = render(action.prompt, {
-    code,
-    language: doc.languageId,
-    file: vscode.workspace.asRelativePath(uri),
-    name,
+  const top = declarationTop(lines, job.sigLine);
+  const code = dedent(lines.slice(top, job.endLine + 1).join('\n'));
+  const type = (job.action.type ?? 'replace') as ActionType;
+  if (type === 'chat') return undefined;
+  const basePrompt = job.action.prompt.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    const vars: Record<string, string> = {
+      code,
+      language: doc.languageId,
+      file: vscode.workspace.asRelativePath(job.uri),
+      name: job.name,
+    };
+    return vars[k] ?? '';
   });
+  return { job, doc, lines, top, version: doc.version, basePrompt, type };
+}
 
-  const mode = cfg().get<string>('applyMode', 'apply');
-  const type: ActionType = action.type ?? 'replace';
+type Outcome = 'applied' | 'discarded' | 'stale' | 'opened';
 
-  if (mode === 'chat' || type === 'chat') {
-    editor.selection = new vscode.Selection(top, 0, endLine, lines[endLine].length);
-    await sendToChat(basePrompt);
-    return;
+/** Coloca o resultado no código (ou em um novo editor, no caso de testes). */
+async function deliver(p: Prepared, result: string): Promise<Outcome> {
+  const { doc, lines, job } = p;
+
+  if (p.type === 'newFile') {
+    const t = await vscode.workspace.openTextDocument({ language: doc.languageId, content: result });
+    await vscode.window.showTextDocument(t, vscode.ViewColumn.Beside);
+    return 'opened';
   }
 
-  const prompt = `${basePrompt}\n\n${FORMAT_HINT[type]}`;
-  const version = doc.version;
+  const edit =
+    p.type === 'doc'
+      ? buildDocEdit(lines, job.sigLine, p.top, job.endLine, doc.languageId, result)
+      : buildReplaceEdit(lines, p.top, job.endLine, result);
+
+  const apply = async (): Promise<Outcome> => {
+    if (doc.version !== p.version) {
+      vscode.window.showWarningMessage('CodeLens AI: o arquivo mudou durante a geração. Nada foi aplicado.');
+      return 'stale';
+    }
+    await applyEdit(doc, edit);
+    vscode.window.setStatusBarMessage(`CodeLens AI: "${job.action.title}" aplicado em ${job.name} (Ctrl+Z desfaz).`, 6000);
+    return 'applied';
+  };
+
+  if (cfg().get<string>('applyMode', 'apply') === 'diff') {
+    const proposed = vscode.Uri.from({ scheme: 'codelens-ai', path: job.uri.path, query: String(Date.now()) });
+    proposals.set(proposed.toString(), applyLineEdit(lines, edit).join('\n'));
+    await vscode.commands.executeCommand('vscode.diff', job.uri, proposed, `CodeLens AI · ${job.action.title} · ${job.name}`);
+    const choice = await vscode.window.showInformationMessage(
+      `Aplicar "${job.action.title}" em ${job.name}?`,
+      'Aplicar',
+      'Descartar'
+    );
+    proposals.delete(proposed.toString());
+    return choice === 'Aplicar' ? apply() : 'discarded';
+  }
+  return apply();
+}
+
+// ───────────────────────── Caminho direto ─────────────────────────
+
+async function runDirect(job: Job) {
+  const p = await prepare(job);
+  if (!p) return;
+  const prompt = `${p.basePrompt}\n\n${formatHint(p.type, false)}`;
 
   let answer: string | undefined;
   try {
-    answer = await askModel(prompt, `Clean Lens · ${action.title} · ${name}…`);
+    answer = await askModel(prompt, `CodeLens AI · ${job.action.title} · ${job.name}…`);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (cfg().get<boolean>('fallbackToChat', true)) {
-      await sendToChat(basePrompt, `não consegui usar o modelo direto (${msg}). Abri o chat.`);
+      await sendPlainChat(p.basePrompt);
+      vscode.window.showInformationMessage(`CodeLens AI: não consegui usar o modelo direto (${msg}). Abri o chat.`);
     } else {
-      vscode.window.showErrorMessage(`Clean Lens: ${msg}`);
+      vscode.window.showErrorMessage(`CodeLens AI: ${msg}`);
     }
     return;
   }
   if (answer === undefined) return;
 
-  const result = extractCode(answer);
-  if (!result.trim()) {
-    vscode.window.showWarningMessage('Clean Lens: o modelo não devolveu código.');
+  const code = extractCode(answer);
+  if (!code.trim()) {
+    vscode.window.showWarningMessage('CodeLens AI: o modelo não devolveu código.');
     return;
   }
+  await deliver(p, code);
+}
 
-  if (type === 'newFile') {
-    const t = await vscode.workspace.openTextDocument({ language: doc.languageId, content: result });
-    await vscode.window.showTextDocument(t, vscode.ViewColumn.Beside);
-    return;
+// ───────────────────────── Caminho via chat (participante) ─────────────────────────
+
+async function sendPlainChat(prompt: string) {
+  const chatCommand = cfg().get<string>('chatCommand', 'workbench.action.chat.open');
+  try {
+    await vscode.commands.executeCommand(chatCommand, { query: prompt });
+  } catch {
+    await vscode.env.clipboard.writeText(prompt);
+    vscode.window.showWarningMessage(
+      `CodeLens AI: não consegui abrir o chat (${chatCommand}). O prompt foi copiado para a área de transferência.`
+    );
   }
+}
 
-  const edit =
-    type === 'doc'
-      ? buildDocEdit(lines, sigLine, top, endLine, doc.languageId, result)
-      : buildReplaceEdit(lines, top, endLine, result);
-
-  const apply = async () => {
-    if (doc.version !== version) {
-      vscode.window.showWarningMessage('Clean Lens: o arquivo mudou durante a geração. Nada foi aplicado.');
-      return;
-    }
-    if (await applyEdit(doc, edit)) {
-      vscode.window.setStatusBarMessage(`Clean Lens: "${action.title}" aplicado em ${name} (Ctrl+Z desfaz).`, 6000);
-    }
-  };
-
-  if (mode === 'diff') {
-    const proposed = vscode.Uri.from({
-      scheme: 'clean-lens',
-      path: uri.path,
-      query: String(Date.now()),
+async function runViaChat(job: Job) {
+  pending = job;
+  try {
+    // mode "ask": participantes (@) não existem no modo Agent.
+    await vscode.commands.executeCommand('workbench.action.chat.open', {
+      query: `@codelens ${job.action.title}: ${job.name}`,
+      mode: 'ask',
     });
-    proposals.set(proposed.toString(), applyLineEdit(lines, edit).join('\n'));
-    await vscode.commands.executeCommand('vscode.diff', uri, proposed, `Clean Lens · ${action.title} · ${name}`);
-    const choice = await vscode.window.showInformationMessage(`Aplicar "${action.title}" em ${name}?`, 'Aplicar', 'Descartar');
-    proposals.delete(proposed.toString());
-    if (choice === 'Aplicar') await apply();
+  } catch {
+    pending = undefined;
+    await runDirect(job);
+    return;
+  }
+  // Se o participante não responder (IDE sem suporte), não deixa o job pendurado.
+  setTimeout(() => {
+    if (pending === job) {
+      pending = undefined;
+      vscode.window.showWarningMessage(
+        'CodeLens AI: o chat não acionou o participante @codelens. Defina "via": "direct" nas ações para aplicar sem o chat.'
+      );
+    }
+  }, 20000);
+}
+
+const chatHandler: vscode.ChatRequestHandler = async (request, _ctx, stream, token) => {
+  const job = pending && Date.now() - pending.at < 120000 ? pending : undefined;
+  pending = undefined;
+  if (!job) {
+    stream.markdown('Clique em uma ação do CodeLens acima de uma função ou classe para começar.');
+    return {};
+  }
+
+  try {
+    const p = await prepare(job);
+    if (!p) return {};
+    await state.update('lastChatModelId', request.model.id);
+
+    stream.progress(`${job.action.title} · ${job.name}…`);
+    const response = await request.model.sendRequest(
+      [vscode.LanguageModelChatMessage.User(`${p.basePrompt}\n\n${formatHint(p.type, true)}`)],
+      {},
+      token
+    );
+    let text = '';
+    for await (const chunk of response.text) text += chunk;
+
+    const { code, explanation } = splitAnswer(text);
+    if (!code.trim()) {
+      stream.markdown(`${text}\n\n_Não encontrei bloco de código na resposta; nada foi aplicado._`);
+      return {};
+    }
+
+    const outcome = await deliver(p, code);
+    const status: Record<Outcome, string> = {
+      applied: 'aplicado em',
+      opened: 'gerado para',
+      discarded: 'descartado para',
+      stale: 'não aplicado (o arquivo mudou) em',
+    };
+    stream.markdown(`**${job.action.title}** ${status[outcome]} `);
+    stream.anchor(new vscode.Location(job.uri, new vscode.Position(job.sigLine, 0)), job.name);
+    stream.markdown(outcome === 'applied' ? ' (`Ctrl+Z` desfaz).' : '.');
+    if (explanation) stream.markdown(`\n\n${explanation}`);
+  } catch (err) {
+    stream.markdown(`Não consegui concluir: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return {};
+};
+
+// ───────────────────────── Comandos ─────────────────────────
+
+async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: string, actionId: string) {
+  const action = activeActions().find(a => a.id === actionId);
+  if (!action) {
+    vscode.window.showWarningMessage(`CodeLens AI: ação "${actionId}" não encontrada.`);
+    return;
+  }
+  const job: Job = { uri, sigLine, endLine, name, action, at: Date.now() };
+
+  if (action.type === 'chat') {
+    // Ação só de conversa: envia o prompt ao chat sem aplicar nada.
+    const p = await vscode.workspace.openTextDocument(uri);
+    const lines = splitLines(p.getText());
+    const top = declarationTop(lines, sigLine);
+    const code = dedent(lines.slice(top, endLine + 1).join('\n'));
+    const prompt = action.prompt
+      .replace(/\{\{code\}\}/g, code)
+      .replace(/\{\{language\}\}/g, p.languageId)
+      .replace(/\{\{file\}\}/g, vscode.workspace.asRelativePath(uri))
+      .replace(/\{\{name\}\}/g, name);
+    await sendPlainChat(prompt);
     return;
   }
 
-  await apply();
+  if (viaOf(action) === 'chat') await runViaChat(job);
+  else await runDirect(job);
 }
 
 async function pick() {
@@ -304,7 +436,7 @@ async function pick() {
   };
   walk(symbols);
   if (!found) {
-    vscode.window.showInformationMessage('Clean Lens: nenhum símbolo sob o cursor.');
+    vscode.window.showInformationMessage('CodeLens AI: nenhum símbolo sob o cursor.');
     return;
   }
   const sym: vscode.DocumentSymbol = found;
@@ -323,31 +455,53 @@ async function pick() {
 async function selectModel() {
   const models = await vscode.lm.selectChatModels({});
   if (!models.length) {
-    vscode.window.showWarningMessage('Clean Lens: nenhum modelo disponível. Verifique o GitHub Copilot.');
+    vscode.window.showWarningMessage('CodeLens AI: nenhum modelo disponível. Verifique o GitHub Copilot.');
     return;
   }
   const items = [
-    { label: '$(sparkle) Automático', description: 'primeiro modelo do Copilot', id: '' },
-    ...models.map(m => ({ label: m.name, description: `${m.vendor} · ${m.family}`, detail: m.id, id: m.id })),
+    { label: '$(sparkle) Automático', description: 'último modelo usado no chat do CodeLens AI', detail: undefined as string | undefined, id: '' },
+    ...models.map(m => ({ label: m.name, description: `${m.vendor} · ${m.family}`, detail: m.id as string | undefined, id: m.id })),
   ];
-  const choice = await vscode.window.showQuickPick(items, { placeHolder: 'Modelo usado pelo Clean Lens' });
+  const choice = await vscode.window.showQuickPick(items, {
+    placeHolder: 'Modelo das ações diretas (Documentar e Testes). Ações via chat usam o modelo selecionado no chat.',
+  });
   if (choice) await cfg().update('modelId', choice.id, vscode.ConfigurationTarget.Global);
 }
 
+/** Traz para codelensAi.* as configurações personalizadas de versões antigas (cleanLens.*). */
+async function migrateOldSettings(context: vscode.ExtensionContext) {
+  if (context.globalState.get('migratedFromCleanLens')) return;
+  try {
+    const old = vscode.workspace.getConfiguration('cleanLens');
+    for (const k of ['enabled', 'chatCommand', 'symbolKinds', 'languages', 'minLines', 'actions', 'modelId', 'fallbackToChat', 'applyMode']) {
+      const v = old.inspect(k)?.globalValue;
+      if (v === undefined || cfg().inspect(k)?.globalValue !== undefined) continue;
+      if (k === 'applyMode' && v === 'chat') continue;
+      await cfg().update(k, v, vscode.ConfigurationTarget.Global);
+    }
+  } catch {
+    /* migração é best-effort */
+  }
+  await context.globalState.update('migratedFromCleanLens', true);
+}
+
 export function activate(context: vscode.ExtensionContext) {
-  const provider = new CleanLensProvider();
+  state = context.globalState;
+  const provider = new CodeLensAiProvider();
+  void migrateOldSettings(context);
 
   context.subscriptions.push(
-    // Seletor '*' tem pontuação menor que o de uma linguagem específica. Assim os botões ficam
+    // Seletor '*' tem pontuação menor que o de uma linguagem específica; assim os botões ficam
     // DEPOIS do contador de referências do servidor de linguagem. O filtro de linguagem é feito
-    // dentro do provider (cleanLens.languages).
+    // dentro do provider (codelensAi.languages).
     vscode.languages.registerCodeLensProvider('*', provider),
-    vscode.workspace.registerTextDocumentContentProvider('clean-lens', new ProposalProvider()),
-    vscode.commands.registerCommand('cleanLens.run', run),
-    vscode.commands.registerCommand('cleanLens.pick', pick),
-    vscode.commands.registerCommand('cleanLens.selectModel', selectModel),
+    vscode.workspace.registerTextDocumentContentProvider('codelens-ai', new ProposalProvider()),
+    vscode.chat.createChatParticipant('codelens-ai.assistant', chatHandler),
+    vscode.commands.registerCommand('codelensAi.run', run),
+    vscode.commands.registerCommand('codelensAi.pick', pick),
+    vscode.commands.registerCommand('codelensAi.selectModel', selectModel),
     vscode.workspace.onDidChangeConfiguration(e => {
-      if (e.affectsConfiguration('cleanLens')) provider.refresh();
+      if (e.affectsConfiguration(SECTION)) provider.refresh();
     })
   );
 }

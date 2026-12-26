@@ -132,3 +132,18 @@ export function buildDocEdit(
 export function applyLineEdit(lines: string[], e: LineEdit): string[] {
   return [...lines.slice(0, e.start), ...e.text.split('\n'), ...lines.slice(e.end + 1)];
 }
+
+/** Separa a resposta do chat em código (primeiro bloco) e explicação (o resto). */
+export function splitAnswer(response: string): { code: string; explanation: string } {
+  const text = response.replace(/\r\n/g, '\n');
+  const closed = /```[\w+#.-]*\n([\s\S]*?)```/.exec(text);
+  if (closed) {
+    return {
+      code: closed[1].replace(/\s+$/, ''),
+      explanation: (text.slice(0, closed.index) + text.slice(closed.index + closed[0].length)).trim(),
+    };
+  }
+  const open = /```[\w+#.-]*\n([\s\S]*)$/.exec(text);
+  if (open) return { code: open[1].replace(/\s+$/, ''), explanation: text.slice(0, open.index).trim() };
+  return { code: '', explanation: text.trim() };
+}

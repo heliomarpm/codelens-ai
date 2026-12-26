@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
 import {
   applyLineEdit, buildDocEdit, buildReplaceEdit, declarationTop, dedent, extractCode,
-  findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine,
+  findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine, splitAnswer,
 } from './text';
 
 // --- PHP: docblock com o nome do método dentro do exemplo, como no print
@@ -64,4 +64,9 @@ assert.equal(extractCode('sem cerca'), 'sem cerca');
 assert.equal(dedent('    a\n      b\n\n    c'), 'a\n  b\n\nc');
 assert.equal(indentBlock('a\n\nb', '  '), '  a\n\n  b');
 assert.equal(identOf('toCents(float) : int'), 'toCents');
+const sa = splitAnswer('```php\nfoo();\n```\n- mudou X\n- mudou Y');
+assert.equal(sa.code, 'foo();');
+assert.equal(sa.explanation, '- mudou X\n- mudou Y');
+assert.deepEqual(splitAnswer('só texto'), { code: '', explanation: 'só texto' });
+assert.equal(splitAnswer('Segue:\n```ts\nlet a;\n').code, 'let a;');
 console.log('text.test: OK');

@@ -1,23 +1,26 @@
-# Clean Lens
+# CodeLens AI
 
 CodeLens acima de funções, métodos e classes: **Refatorar · Robustecer · Clean Code · Documentar · Testes**.
-O resultado é gerado e aplicado direto no código, sem passar pelo chat.
+Tudo é aplicado direto no código. Cada ação escolhe se passa pelo chat ou não (`via`).
 
 ## Como funciona
-- Clique na ação: o modelo (GitHub Copilot via API de modelos do VS Code) gera o resultado e a extensão aplica no arquivo. `Ctrl+Z` desfaz.
-- **Documentar** substitui o docblock existente (ou cria um novo) acima da assinatura. Em Python, mexe na docstring dentro do corpo.
-- **Testes** abre o código gerado em um novo editor ao lado.
-- Na primeira vez o VS Code pede permissão para a extensão usar o modelo.
+- **Via chat** (padrão de Refatorar, Robustecer e Clean Code): o clique abre o chat do Copilot com `@codelens` já enviado.
+  Usa o **modelo selecionado no chat**, aplica a mudança no arquivo e escreve ali a explicação do que mudou.
+- **Direta** (padrão de Documentar): sem abrir o chat. Substitui o docblock existente (ou cria um) acima da assinatura;
+  em Python mexe na docstring do corpo.
+- **Testes** (`type: "chat"`): envia o prompt ao chat no modo em que ele estiver. Em **Agent**, o Copilot procura o arquivo de
+  testes existente, adiciona os testes nele e executa a suíte. Em modo Ask, só gera o código.
+- `Ctrl+Z` desfaz. Se o arquivo mudar durante a geração, nada é aplicado.
 
-## Configuração principal
-- `cleanLens.applyMode`: `apply` (padrão), `diff` (mostra o diff e pergunta) ou `chat` (só envia ao chat).
-- `cleanLens.modelId`: modelo usado. Use o comando **Clean Lens: Escolher modelo de IA**.
-- `cleanLens.actions`: adicione/edite ações. Variáveis: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
-  `type`: `replace` | `doc` | `newFile` | `chat`.
-- `cleanLens.languages`, `cleanLens.symbolKinds`, `cleanLens.minLines`, `cleanLens.chatCommand`, `cleanLens.fallbackToChat`.
+## Configuração
+- `codelensAi.applyMode`: `apply` (padrão) ou `diff` (mostra o diff e pergunta).
+- `codelensAi.actions`: adicione/edite ações. Variáveis: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
+  `type`: `replace` | `doc` | `newFile` | `chat`. `via`: `chat` | `direct`.
+- `codelensAi.modelId`: modelo das ações diretas (comando **CodeLens AI: Escolher modelo**). Vazio = último modelo usado no chat.
+- `codelensAi.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat`.
 
-Requer uma extensão de linguagem que forneça *document symbols* (ex.: C# Dev Kit para C#).
-Comando alternativo por teclado: **Clean Lens: Escolher ação para o símbolo atual**.
+Requer GitHub Copilot e uma extensão de linguagem que forneça *document symbols* (ex.: C# Dev Kit para C#).
+Configurações antigas `cleanLens.*` são migradas na primeira execução. Depois você pode apagá-las do `settings.json`.
 
 ## Desenvolvimento
 ```
