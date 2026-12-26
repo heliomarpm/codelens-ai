@@ -4,6 +4,8 @@ export default defineConfig({
 	test: {
 		globals: true,
 		environment: "node", // Use 'jsdom' or 'happy-dom' for browser-like tests
+		include: ["tests/**/*.test.ts"],
+		exclude: ["node_modules", "out", "out-test"],
 		//reporters: ["verbose"], // Use verbose reporter for detailed output
 		coverage: {
 			reporter: ["text", "text-summary", "lcov", "json-summary", "json"],
