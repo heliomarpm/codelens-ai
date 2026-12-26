@@ -1,14 +1,24 @@
 {
   "name": "codelens-ai",
+  "version": "0.6.1",
   "displayName": "CodeLens AI",
   "description": "Ações de IA acima de cada função e classe (refatorar, documentar, testar, revisar) e mensagens de commit no padrão Conventional Commits. Use o Copilot ou a sua chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
-  "version": "0.6.1",
   "publisher": "heliomarpm",
-  "license": "MIT",
+  "main": "./out/extension.js",
+  "icon": "assets/icon.png",
+  "author": {
+    "name": "Heliomar P. Marques",
+    "url": "https://github.com/heliomarpm"
+  },
+  "bugs": {
+    "url": "https://github.com/heliomarpm/codelens-ai/issues"
+  },
+  "homepage": "https://github.com/heliomarpm/codelens-ai#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/heliomarpm/codelens-ai"
   },
+  "license": "MIT",
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -19,7 +29,6 @@
   "activationEvents": [
     "onStartupFinished"
   ],
-  "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
@@ -52,8 +61,17 @@
       },
       {
         "command": "codelensAi.commit.generate",
-        "title": "CodeLens AI: Gerar mensagem de commit",        
-        "icon": "assets/icon-transparent.png"
+        "title": "CodeLens AI: Gerar mensagem de commit",
+        "enablement": "scmProviderRootUri not in codelensAi.generatingMessage",
+        "icon": {
+          "light": "./assets/icon-light.svg",
+          "dark": "./assets/icon-dark.svg"
+        }
+      },
+      {
+        "command": "codelensAi.commit.generating",
+        "title": "CodeLens AI: Gerando mensagem de commit",
+        "icon": "$(loading~spin)"
       },
       {
         "command": "codelensAi.commit.editInstructions",
@@ -262,11 +280,11 @@
               "prompt": "Refatore o código abaixo ({{language}}, símbolo `{{name}}` em {{file}}) para melhorar legibilidade e manutenção, mantendo o comportamento e a assinatura pública idênticos.\n\n```{{language}}\n{{code}}\n```"
             },
             {
-              "id": "harden",
-              "title": "Robustecer",
+              "id": "optimize",
+              "title": "Otimizar",
               "type": "replace",
               "via": "chat",
-              "prompt": "Torne o código abaixo ({{language}}, `{{name}}`) mais robusto: valide entradas, trate erros e casos de borda (null/vazio/limites), evite exceções silenciosas e cuide de recursos (dispose/close) e concorrência quando aplicável. Não altere a assinatura pública nem o tipo de retorno.\n\n```{{language}}\n{{code}}\n```"
+              "prompt": "Otimize o desempenho do código abaixo ({{language}}, `{{name}}`): reduza complexidade, alocações desnecessárias, consultas em loop (N+1) e I/O repetido. Mantenha o comportamento e a assinatura pública idênticos e só altere o que trouxer ganho real.\n\n```{{language}}\n{{code}}\n```"
             },
             {
               "id": "clean",
@@ -306,12 +324,12 @@
               "prompt": "Faça um code review de `{{name}}` ({{language}}): bugs prováveis, casos de borda não tratados, cheiros de código e problemas de segurança. Liste por gravidade (alta, média, baixa), cada item com o trecho afetado e a sugestão de correção. Não reescreva o método inteiro.\n\n```{{language}}\n{{code}}\n```"
             },
             {
-              "id": "optimize",
-              "title": "Otimizar",
+              "id": "harden",
+              "title": "Robustecer",
               "type": "replace",
               "via": "chat",
               "more": true,
-              "prompt": "Otimize o desempenho do código abaixo ({{language}}, `{{name}}`): reduza complexidade, alocações desnecessárias, consultas em loop (N+1) e I/O repetido. Mantenha o comportamento e a assinatura pública idênticos e só altere o que trouxer ganho real.\n\n```{{language}}\n{{code}}\n```"
+              "prompt": "Torne o código abaixo ({{language}}, `{{name}}`) mais robusto: valide entradas, trate erros e casos de borda (null/vazio/limites), evite exceções silenciosas e cuide de recursos (dispose/close) e concorrência quando aplicável. Não altere a assinatura pública nem o tipo de retorno.\n\n```{{language}}\n{{code}}\n```"
             },
             {
               "id": "security",
@@ -659,43 +677,50 @@
         }
       }
     },
-    "menus": {
-      "scm/inputBox": [
-        {
-          "command": "codelensAi.commit.generate",
-          "when": "scmProvider == git",
-          "group": "navigation"
-        }
-      ],
+    "menus": {      
       "scm/title": [
         {
+          "when": "scmProvider == git && scmProviderRootUri not in codelensAi.generatingMessage",
           "command": "codelensAi.commit.generate",
+          "group": "navigation"
+        },
+        {
+          "when": "scmProvider == git && scmProviderRootUri in codelensAi.generatingMessage",
+          "command": "codelensAi.commit.generating",
+          "group": "navigation"
+        },
+        {
           "when": "scmProvider == git",
+          "command": "codelensAi.commit.editInstructions",
+          "group": "1_codelensai@1"
+        }
+      ],
+      "scm/inputBox": [
+        {
+          "when": "scmProvider == git && scmProviderRootUri not in codelensAi.generatingMessage",
+          "command": "codelensAi.commit.generate",
+          "group": "navigation"
+        },
+        {
+          "when": "scmProvider == git && scmProviderRootUri in codelensAi.generatingMessage",
+          "command": "codelensAi.commit.generating",
           "group": "navigation"
         }
       ],
       "scm/resourceGroup/context": [
         {
-          "command": "codelensAi.commit.generate",
           "when": "scmProvider == git && scmResourceGroup != merge",
-          "group": "5_codelensai@1"
+          "command": "codelensAi.commit.generate",
+          "group": "1_codelensai@2"
+        },
+        {
+          "when": "scmProvider == git && scmResourceGroup != merge",
+          "command": "codelensAi.commit.generating",
+          "group": "1_codelensai@2"
         }
       ]
     }
   },
-  "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "test": "npm run compile && tsc -p tsconfig.test.json && node out-test/tests/text.test.js && node out-test/tests/providers.test.js && node out-test/tests/commit.test.js",
-    "package": "npx @vscode/vsce package"
-  },
-  "devDependencies": {
-    "@types/node": "^20.19.43",
-    "@types/vscode": "^1.95.0",
-    "typescript": "^5.4.0"
-  },
-  "icon": "assets/icon.png",
   "galleryBanner": {
     "color": "#181c34",
     "theme": "dark"
@@ -733,12 +758,16 @@
       ]
     }
   },
-  "author": {
-    "name": "Heliomar P. Marques",
-    "url": "https://github.com/heliomarpm"
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && tsc -p tsconfig.test.json && node out-test/tests/text.test.js && node out-test/tests/providers.test.js && node out-test/tests/commit.test.js",
+    "package": "npx @vscode/vsce package"
   },
-  "bugs": {
-    "url": "https://github.com/heliomarpm/codelens-ai/issues"
-  },
-  "homepage": "https://github.com/heliomarpm/codelens-ai#readme"
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.95.0",
+    "typescript": "^5.4.0"
+  }
 }

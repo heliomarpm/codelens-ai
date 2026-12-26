@@ -3,8 +3,8 @@
 **Ações de IA onde o código está:** botões acima de cada função, método e classe para refatorar, documentar, testar e revisar,
 mais **mensagens de commit no padrão Conventional Commits** geradas a partir das suas alterações.
 
-- **Botões no código (CodeLens):** Refatorar · Robustecer · Clean Code · Documentar · Testes · Mais… (Explicar, Revisar,
-  Otimizar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre). O resultado é aplicado direto no arquivo (Ctrl+Z desfaz).
+- **Botões no código (CodeLens):** Refatorar · Otimizar · Clean Code · Documentar · Testes · Mais… (Explicar, Revisar,
+  Robustecer, Segurança, Tipar/Modernizar, Dividir método e Instrução livre). O resultado é aplicado direto no arquivo (Ctrl+Z desfaz).
 - **Mensagem de commit com um clique:** botão ✨ no campo de mensagem do Source Control, com emoji opcional, detecção de
   breaking change e instruções por projeto.
 - **A IA que você já tem:** GitHub Copilot ou a sua própria chave de API (Anthropic, OpenAI, Gemini, DeepSeek) ou modelo local (Ollama).
@@ -35,8 +35,8 @@ Versões novas atualizam a instalação existente.
 
 ## Ações
 
-Na linha: **Refatorar · Robustecer · Clean Code · Documentar · Testes · Mais…**
-Em **Mais…**: Explicar, Revisar, Otimizar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
+Na linha: **Refatorar · Otimizar · Clean Code · Documentar · Testes · Mais…**
+Em **Mais…**: Explicar, Revisar, Robustecer, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
 (abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
 
 **Em código de teste** (arquivos que casam com `codelensAi.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
@@ -181,5 +181,5 @@ Configurações antigas `cleanLens.*` são migradas na primeira execução. Depo
 npm install
 npm run compile
 npm test
-npx @vscode/vsce package
+npm run package
 ```
