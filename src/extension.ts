@@ -8,6 +8,7 @@ import {
   dedent,
   extractCode,
   identOf,
+  isTestSymbol,
   signatureLine,
   splitAnswer,
 } from './text';
@@ -22,6 +23,7 @@ interface LensAction {
   type?: ActionType;
   via?: Via;
   more?: boolean;
+  hideInTests?: boolean;
   enabled?: boolean;
 }
 
@@ -130,6 +132,9 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
 
     const lines = splitLines(doc.getText());
     const lenses: vscode.CodeLens[] = [];
+    const inTestFile = cfg()
+      .get<string[]>('testFilePatterns', [])
+      .some(pattern => vscode.languages.match({ pattern }, doc) > 0);
     // Vários provedores de símbolos (ex.: duas extensões de PHP) podem devolver o mesmo símbolo.
     const seen = new Set<string>();
 
@@ -143,7 +148,10 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
           if (s.range.end.line - sig + 1 >= minLines) {
             seen.add(key);
             const at = new vscode.Range(sig, 0, sig, 0);
-            for (const a of actions.filter(x => !x.more)) {
+            // Em código de teste, esconde as ações marcadas com hideInTests (padrão: Testes).
+            const isTest = inTestFile || isTestSymbol(lines, declarationTop(lines, sig), sig, ident);
+            const shown = isTest ? actions.filter(x => !x.hideInTests) : actions;
+            for (const a of shown.filter(x => !x.more)) {
               lenses.push(
                 new vscode.CodeLens(at, {
                   title: a.title,
@@ -153,7 +161,7 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
                 })
               );
             }
-            const extra = actions.filter(x => x.more);
+            const extra = shown.filter(x => x.more);
             if (extra.length) {
               lenses.push(
                 new vscode.CodeLens(at, {

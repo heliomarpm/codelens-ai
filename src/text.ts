@@ -147,3 +147,18 @@ export function splitAnswer(response: string): { code: string; explanation: stri
   if (open) return { code: open[1].replace(/\s+$/, ''), explanation: text.slice(0, open.index).trim() };
   return { code: '', explanation: text.trim() };
 }
+
+const TEST_ATTR =
+  /^\s*(\[(Fact|Theory|Test|TestMethod|DataTestMethod|TestCase|TestFixture|TestClass)\b|#\[(Test|DataProvider)\b|@(Test|ParameterizedTest|pytest\.))/;
+const TEST_NAME = /^test(?:[_A-Z0-9]|$)|^Test[A-Z_]|(?:Tests?|Spec)$/;
+
+/** Heurística: o símbolo é um teste (ou classe de testes)? Usa atributos/anotações e o nome. */
+export function isTestSymbol(lines: string[], top: number, sig: number, ident: string): boolean {
+  if (TEST_NAME.test(ident)) return true;
+  for (let i = top; i < sig; i++) if (TEST_ATTR.test(lines[i] ?? '')) return true;
+  const doc = findDocAbove(lines, top);
+  if (doc) {
+    for (let i = doc.start; i <= doc.end; i++) if (/@test\b/.test(lines[i])) return true;
+  }
+  return false;
+}

@@ -8,6 +8,10 @@ Na linha: **Refatorar · Robustecer · Clean Code · Documentar · Testes · Mai
 Em **Mais…**: Explicar, Revisar, Otimizar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
 (abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
 
+**Em código de teste** (arquivos que casam com `codelensAi.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
+ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hideInTests": true` em qualquer outra ação para o
+mesmo efeito. O comando por teclado (**Escolher ação para o símbolo atual**) continua listando tudo.
+
 ## Como funciona
 - **Via chat** (padrão de Refatorar, Robustecer e Clean Code): o clique abre o chat do Copilot com `@codelens` já enviado.
   Usa o **modelo selecionado no chat**, aplica a mudança no arquivo e escreve ali a explicação do que mudou.

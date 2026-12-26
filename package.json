@@ -2,7 +2,7 @@
   "name": "codelens-ai",
   "displayName": "CodeLens AI",
   "description": "CodeLens com ações de IA acima de funções e classes: Refatorar, Robustecer, Clean Code, Documentar e Testes, aplicadas direto no código.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "heliomarpm",
   "license": "MIT",
   "repository": {
@@ -187,6 +187,11 @@
                 "type": "boolean",
                 "default": false,
                 "description": "Se verdadeiro, a ação aparece na lista do botão \"Mais…\" em vez de ficar direto na linha."
+              },
+              "hideInTests": {
+                "type": "boolean",
+                "default": false,
+                "description": "Esconde a ação em classes e métodos de teste."
               }
             }
           },
@@ -223,7 +228,8 @@
               "id": "test",
               "title": "Testes",
               "type": "chat",
-              "prompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}). Antes de escrever, procure no projeto se já existe um arquivo de testes para essa classe/arquivo: se existir, adicione os novos testes nele, seguindo o estilo existente (framework, nomenclatura, data providers/fixtures); se não existir, crie o arquivo na convenção de pastas do projeto. Cubra caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos. Ao final, execute os testes e informe o resultado.\n\n```{{language}}\n{{code}}\n```"
+              "prompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}). Antes de escrever, procure no projeto se já existe um arquivo de testes para essa classe/arquivo: se existir, adicione os novos testes nele, seguindo o estilo existente (framework, nomenclatura, data providers/fixtures); se não existir, crie o arquivo na convenção de pastas do projeto. Cubra caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos. Ao final, execute os testes e informe o resultado.\n\n```{{language}}\n{{code}}\n```",
+              "hideInTests": true
             },
             {
               "id": "explain",
@@ -280,6 +286,29 @@
               "prompt": "Faça a seguinte alteração em `{{name}}` ({{language}}), sem mudar a assinatura pública a menos que o pedido exija:\n\n{{input}}\n\n```{{language}}\n{{code}}\n```"
             }
           ]
+        },
+        "codelensAi.testFilePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/*Test.php",
+            "**/*Tests.php",
+            "**/*Test.cs",
+            "**/*Tests.cs",
+            "**/*Test.java",
+            "**/*Tests.java",
+            "**/*.test.{ts,tsx,js,jsx}",
+            "**/*.spec.{ts,tsx,js,jsx}",
+            "**/test_*.py",
+            "**/*_test.py",
+            "**/*_test.go",
+            "**/tests/**",
+            "**/test/**",
+            "**/__tests__/**"
+          ],
+          "description": "Arquivos considerados código de teste. Neles, ações com \"hideInTests\": true (padrão: Testes) não aparecem. Atributos como [Fact], #[Test] e @test, e nomes como testFoo ou FooTest, também são reconhecidos fora desses arquivos."
         }
       }
     }

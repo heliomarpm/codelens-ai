@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
 import {
   applyLineEdit, buildDocEdit, buildReplaceEdit, declarationTop, dedent, extractCode,
-  findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine, splitAnswer,
+  findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine, splitAnswer, isTestSymbol,
 } from './text';
 
 // --- PHP: docblock com o nome do método dentro do exemplo, como no print
@@ -69,4 +69,13 @@ assert.equal(sa.code, 'foo();');
 assert.equal(sa.explanation, '- mudou X\n- mudou Y');
 assert.deepEqual(splitAnswer('só texto'), { code: '', explanation: 'só texto' });
 assert.equal(splitAnswer('Segue:\n```ts\nlet a;\n').code, 'let a;');
+assert.equal(isTestSymbol(['    /**', '     * @test', '     */', '    public function toCents()'], 3, 3, 'toCents'), true);
+assert.equal(isTestSymbol(['    #[Test]', '    public function foo()'], 0, 1, 'foo'), true);
+assert.equal(isTestSymbol(['    [Fact]', '    public void Foo()'], 0, 1, 'Foo'), true);
+assert.equal(isTestSymbol(['    public function toCents()'], 0, 0, 'toCents'), false);
+assert.equal(isTestSymbol(['    public function testToCents()'], 0, 0, 'testToCents'), true);
+assert.equal(isTestSymbol(['class VendaDetailTest'], 0, 0, 'VendaDetailTest'), true);
+assert.equal(isTestSymbol(['class Funcoes'], 0, 0, 'Funcoes'), false);
+assert.equal(isTestSymbol(['function contest()'], 0, 0, 'contest'), false);
+assert.equal(isTestSymbol(['    /** Docs */', '    public function run()'], 0, 1, 'run'), false);
 console.log('text.test: OK');
