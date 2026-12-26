@@ -1,8 +1,9 @@
-src/**
-tsconfig.json
-**/*.map
-node_modules/**
-out/*.test.js
 .github/**
+node_modules/**
+src/**
+tests/**
+out-test/
+**/*.map
+tsconfig**.json
 .gitignore
 *.vsix

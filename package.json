@@ -1,7 +1,7 @@
 {
   "name": "codelens-ai",
   "displayName": "CodeLens AI",
-  "description": "Botões de IA acima de cada função e classe (refatorar, documentar, testar, revisar) e mensagens de commit no padrão Conventional Commits. Use o Copilot ou a sua chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
+  "description": "Ações de IA acima de cada função e classe (refatorar, documentar, testar, revisar) e mensagens de commit no padrão Conventional Commits. Use o Copilot ou a sua chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
   "version": "0.6.1",
   "publisher": "heliomarpm",
   "license": "MIT",
@@ -52,8 +52,8 @@
       },
       {
         "command": "codelensAi.commit.generate",
-        "title": "CodeLens AI: Gerar mensagem de commit",
-        "icon": "$(sparkle)"
+        "title": "CodeLens AI: Gerar mensagem de commit",        
+        "icon": "assets/icon-transparent.png"
       },
       {
         "command": "codelensAi.commit.editInstructions",
@@ -671,11 +671,6 @@
         {
           "command": "codelensAi.commit.generate",
           "when": "scmProvider == git",
-          "group": "5_codelensai@1"
-        },
-        {
-          "command": "codelensAi.commit.generate",
-          "when": "scmProvider == git",
           "group": "navigation"
         }
       ],
@@ -693,14 +688,14 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "npm run compile && tsc -p tsconfig.test.json && node out-test/tests/text.test.js && node out-test/tests/providers.test.js && node out-test/tests/commit.test.js",
-    "package": "vsce package"
+    "package": "npx @vscode/vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.95.0",
     "typescript": "^5.4.0"
   },
-  "icon": "images/icon.png",
+  "icon": "assets/icon.png",
   "galleryBanner": {
     "color": "#181c34",
     "theme": "dark"
