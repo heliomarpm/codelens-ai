@@ -16,7 +16,9 @@ Tudo é aplicado direto no código. Cada ação escolhe se passa pelo chat ou n�
 - `codelensAi.applyMode`: `apply` (padrão) ou `diff` (mostra o diff e pergunta).
 - `codelensAi.actions`: adicione/edite ações. Variáveis: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
   `type`: `replace` | `doc` | `newFile` | `chat`. `via`: `chat` | `direct`.
-- `codelensAi.modelId`: modelo das ações diretas (comando **CodeLens AI: Escolher modelo**). Vazio = último modelo usado no chat.
+- `codelensAi.modelId`: modelo das ações diretas (comando **CodeLens AI: Escolher modelo**). Vazio = último modelo usado no chat;
+  sem histórico, a primeira ação direta pergunta qual usar e grava a escolha. Se o modelo estourar a cota do Copilot, o erro oferece
+  trocar de modelo e repete a ação.
 - `codelensAi.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat` (padrão desligado: em caso de falha mostra o erro, com opções, e registra no painel Output › CodeLens AI).
 
 Requer GitHub Copilot e uma extensão de linguagem que forneça *document symbols* (ex.: C# Dev Kit para C#).

@@ -164,28 +164,55 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
 
 // ───────────────────────── Modelo ─────────────────────────
 
-async function pickModel(): Promise<vscode.LanguageModelChat | undefined> {
-  // Ações diretas não têm acesso ao seletor do chat: usa o modelo fixado, senão o último visto no chat.
-  const id = cfg().get<string>('modelId', '') || state.get<string>('lastChatModelId', '');
-  if (id) {
-    const m = await vscode.lm.selectChatModels({ id });
-    if (m.length) return m[0];
-    log(`modelo "${id}" não está disponível; procurando outro.`);
+interface ModelChoice {
+  model?: vscode.LanguageModelChat;
+  cancelled?: boolean;
+}
+
+let lastModelLabel = '';
+
+async function chooseModel(models: vscode.LanguageModelChat[], placeholder: string) {
+  const items = models.map(m => ({ label: m.name, description: `${m.vendor} · ${m.family}`, detail: m.id, model: m }));
+  return (await vscode.window.showQuickPick(items, { placeHolder: placeholder, matchOnDescription: true }))?.model;
+}
+
+async function pickModel(): Promise<ModelChoice> {
+  // Ações diretas não enxergam o seletor do chat: usa o modelo fixado, senão o último visto no chat.
+  const saved = cfg().get<string>('modelId', '') || state.get<string>('lastChatModelId', '');
+  if (saved) {
+    const m = await vscode.lm.selectChatModels({ id: saved });
+    if (m.length) return { model: m[0] };
+    log(`modelo "${saved}" não está disponível; escolhendo outro.`);
   }
-  const copilot = await vscode.lm.selectChatModels({ vendor: 'copilot' });
-  if (copilot.length) return copilot[0];
+
   const all = await vscode.lm.selectChatModels({});
-  log(`sem modelos do Copilot. Disponíveis: ${all.map(m => `${m.vendor}/${m.id}`).join(', ') || 'nenhum'}`);
-  return all[0];
+  const copilot = all.filter(m => m.vendor === 'copilot');
+  const pool = copilot.length ? copilot : all;
+  log(`modelos disponíveis: ${all.map(m => `${m.vendor}/${m.id}`).join(', ') || 'nenhum'}`);
+  if (!pool.length) return {};
+  if (pool.length === 1) return { model: pool[0] };
+
+  // Primeira ação direta sem modelo definido: pergunta uma vez e grava a escolha.
+  const chosen = await chooseModel(
+    pool,
+    'Qual modelo usar nas ações diretas? Dica: o mesmo selecionado no chat. A escolha fica salva.'
+  );
+  if (!chosen) return { cancelled: true };
+  await cfg().update('modelId', chosen.id, vscode.ConfigurationTarget.Global);
+  return { model: chosen };
 }
 
 async function askModel(prompt: string, title: string): Promise<string | undefined> {
+  const picked = await pickModel();
+  if (picked.cancelled) return undefined;
+  if (!picked.model) throw new Error('Nenhum modelo de linguagem disponível (instale/entre no GitHub Copilot).');
+  const model = picked.model;
+  lastModelLabel = model.name;
+  log(`usando modelo ${model.vendor}/${model.id}`);
+
   return vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title, cancellable: true },
     async (_p, token) => {
-      const model = await pickModel();
-      if (!model) throw new Error('Nenhum modelo de linguagem disponível (instale/entre no GitHub Copilot).');
-      log(`usando modelo ${model.vendor}/${model.id}`);
       const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token);
       let text = '';
       for await (const chunk of response.text) text += chunk;
@@ -193,6 +220,8 @@ async function askModel(prompt: string, title: string): Promise<string | undefin
     }
   );
 }
+
+const isQuotaError = (msg: string) => /credit|quota|limit/i.test(msg);
 
 // ───────────────────────── Aplicação no código ─────────────────────────
 
@@ -288,7 +317,7 @@ async function deliver(p: Prepared, result: string): Promise<Outcome> {
 
 // ───────────────────────── Caminho direto ─────────────────────────
 
-async function runDirect(job: Job) {
+async function runDirect(job: Job, retried = false) {
   const p = await prepare(job);
   if (!p) return;
   const prompt = `${p.basePrompt}\n\n${formatHint(p.type, false)}`;
@@ -298,20 +327,25 @@ async function runDirect(job: Job) {
     answer = await askModel(prompt, `CodeLens AI · ${job.action.title} · ${job.name}…`);
   } catch (err) {
     const msg = describe(err);
-    log(`falha em "${job.action.id}" (${job.name}): ${msg}`);
+    log(`falha em "${job.action.id}" (${job.name}) com ${lastModelLabel || 'modelo desconhecido'}: ${msg}`);
     if (cfg().get<boolean>('fallbackToChat', false)) {
       await sendPlainChat(p.basePrompt);
       vscode.window.showInformationMessage(`CodeLens AI: não consegui gerar direto (${msg}). Abri o chat.`);
       return;
     }
+    const quota = isQuotaError(msg);
+    const text = quota
+      ? `CodeLens AI: o modelo "${lastModelLabel}" atingiu o limite de créditos do Copilot. Escolha outro modelo (por exemplo, um que o seu chat ainda aceite).`
+      : `CodeLens AI: não consegui gerar direto no código. ${msg}`;
     const choice = await vscode.window.showErrorMessage(
-      `CodeLens AI: não consegui gerar direto no código. ${msg}`,
-      'Escolher modelo',
+      text,
+      quota ? 'Escolher outro modelo' : 'Escolher modelo',
       'Abrir no chat',
       'Ver log'
     );
-    if (choice === 'Escolher modelo') await selectModel();
-    else if (choice === 'Abrir no chat') await sendPlainChat(p.basePrompt);
+    if (choice === 'Escolher outro modelo' || choice === 'Escolher modelo') {
+      if ((await selectModel()) && !retried) await runDirect(job, true);
+    } else if (choice === 'Abrir no chat') await sendPlainChat(p.basePrompt);
     else if (choice === 'Ver log') out.show();
     return;
   }
@@ -476,20 +510,23 @@ async function pick() {
   await run(doc.uri, sig, sym.range.end.line, sym.name, choice.id);
 }
 
-async function selectModel() {
+async function selectModel(): Promise<boolean> {
   const models = await vscode.lm.selectChatModels({});
   if (!models.length) {
     vscode.window.showWarningMessage('CodeLens AI: nenhum modelo disponível. Verifique o GitHub Copilot.');
-    return;
+    return false;
   }
   const items = [
     { label: '$(sparkle) Automático', description: 'último modelo usado no chat do CodeLens AI', detail: undefined as string | undefined, id: '' },
     ...models.map(m => ({ label: m.name, description: `${m.vendor} · ${m.family}`, detail: m.id as string | undefined, id: m.id })),
   ];
   const choice = await vscode.window.showQuickPick(items, {
-    placeHolder: 'Modelo das ações diretas (Documentar e Testes). Ações via chat usam o modelo selecionado no chat.',
+    placeHolder: 'Modelo das ações diretas (Documentar). Ações via chat usam o modelo selecionado no chat.',
+    matchOnDescription: true,
   });
-  if (choice) await cfg().update('modelId', choice.id, vscode.ConfigurationTarget.Global);
+  if (!choice) return false;
+  await cfg().update('modelId', choice.id, vscode.ConfigurationTarget.Global);
+  return true;
 }
 
 /** Traz para codelensAi.* as configurações personalizadas de versões antigas (cleanLens.*). */

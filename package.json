@@ -2,7 +2,7 @@
   "name": "codelens-ai",
   "displayName": "CodeLens AI",
   "description": "CodeLens com ações de IA acima de funções e classes: Refatorar, Robustecer, Clean Code, Documentar e Testes, aplicadas direto no código.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "publisher": "heliomarpm",
   "license": "MIT",
   "repository": {
@@ -68,7 +68,7 @@
         "codelensAi.modelId": {
           "type": "string",
           "default": "",
-          "description": "Modelo das ações diretas (via: direct). Vazio = último modelo usado no chat do CodeLens AI, senão o primeiro do Copilot. Ações via chat sempre usam o modelo selecionado no chat. Use o comando \"CodeLens AI: Escolher modelo\"."
+          "description": "Modelo das ações diretas (via: direct, ex.: Documentar). Vazio = último modelo usado no chat do CodeLens AI; se não houver, pergunta uma vez na primeira ação direta e grava a escolha. Ações via chat sempre usam o modelo selecionado no chat. Comando: \"CodeLens AI: Escolher modelo\"."
         },
         "codelensAi.fallbackToChat": {
           "type": "boolean",
