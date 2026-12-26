@@ -226,3 +226,19 @@ export async function listModels(target: ProviderTarget, opts: RequestOptions = 
     .map(x => x.replace(/^models\//, ''));
   return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
 }
+
+/** Falhas que valem uma nova tentativa (rede, tempo limite, 5xx, 429). Chave, modelo, saldo e cota não. */
+export function isTransientError(err: unknown): boolean {
+  if (err instanceof ProviderError) {
+    if (err.code === 'network' || err.code === 'timeout') return true;
+    if (err.code === 'http') return err.status === undefined || err.status >= 500;
+    if (err.code === 'quota') return err.status === 429;
+
+    return false;
+  }
+  
+  const msg = err instanceof Error ? err.message : String(err);
+
+  if (/credit|quota|limit|permission|blocked|auth/i.test(msg)) return false;  
+  return /ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|fetch failed|socket hang up|network|timed? ?out|\b5\d\d\b/i.test(msg);
+}

@@ -261,7 +261,12 @@ async function pickModel(preferId?: string): Promise<ModelChoice> {
   return { model: chosen };
 }
 
-async function askModel(prompt: string, title: string, preferId?: string): Promise<string | undefined> {
+async function askModel(
+  prompt: string,
+  title: string,
+  preferId?: string,
+  outer?: vscode.CancellationToken
+): Promise<string | undefined> {
   const picked = await pickModel(preferId);
   if (picked.cancelled) return undefined;
   if (!picked.model) {
@@ -275,15 +280,15 @@ async function askModel(prompt: string, title: string, preferId?: string): Promi
   lastModelLabel = model.name;
   log(`usando modelo ${model.vendor}/${model.id}`);
 
-  return vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title, cancellable: true },
-    async (_p, token) => {
-      const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token);
-      let text = '';
-      for await (const chunk of response.text) text += chunk;
-      return token.isCancellationRequested ? undefined : text;
-    }
-  );
+  const send = async (token: vscode.CancellationToken) => {
+    const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token);
+    let text = '';
+    for await (const chunk of response.text) text += chunk;
+    return token.isCancellationRequested ? undefined : text;
+  };
+  
+  if (outer) return send(outer);
+  return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title, cancellable: true }, (_p, token) => send(token));
 }
 
 const isQuotaError = (msg: string) => /credit|quota|limit/i.test(msg);
@@ -409,7 +414,7 @@ async function runDirect(job: Job, retried = false) {
         'CodeLens AI: este IDE não expõe a API de modelos do VS Code, usada pelo provedor GitHub Copilot. Use um provedor por API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama…).',
         'Escolher provedor de IA'
       );
-      if (c) await selectProvider();
+      if (c && (await selectProvider())) await dispatch(job);
       return;
     }
     if (cfg().get<boolean>('fallbackToChat', false)) {
@@ -631,7 +636,7 @@ async function clearApiKey() {
   vscode.window.setStatusBarMessage(`CodeLens AI: chave de ${PROVIDER_LABEL[target]} removida.`, 4000);
 }
 
-async function selectProvider() {
+async function selectProvider(): Promise<boolean> {
   const active = currentProvider();
   const ids: ProviderChoice[] = ['copilot', ...API_IDS];
   const choice = await vscode.window.showQuickPick(
@@ -642,17 +647,62 @@ async function selectProvider() {
     })),
     { placeHolder: 'Provedor de IA do CodeLens AI' }
   );
-  if (!choice) return;
+  if (!choice) return false;
   let target = vscode.ConfigurationTarget.Global;
   if (vscode.workspace.workspaceFolders?.length) {
     const scope = await vscode.window.showQuickPick(['Em todos os projetos', 'Só neste workspace'], {
       placeHolder: 'Onde aplicar a escolha?',
     });
-    if (!scope) return;
+    if (!scope) return false;
     if (scope === 'Só neste workspace') target = vscode.ConfigurationTarget.Workspace;
   }
   await cfg().update('provider', choice.id, target);
   updateStatusBar();
+  // Em seguida, o que faltar (endereço, modelo, chave) é pedido em sequência, sem precisar acionar de novo.
+  return ensureProviderReady(choice.id);
+}
+
+/** Completa, em sequência, o que falta para o provedor funcionar (endereço → modelo → chave). Devolve true se ficou pronto. */
+async function ensureProviderReady(id: ProviderChoice): Promise<boolean> {
+  if (id === 'copilot') {
+    if (lmAvailable()) return true;
+    vscode.window.showWarningMessage('CodeLens AI: este IDE não expõe a API de modelos do VS Code (usada pelo Copilot). Escolha um provedor por API.');
+    return false;
+  }
+  if (id === 'custom' && !resolveTarget(id).baseUrl) {
+    const url = (
+      await vscode.window.showInputBox({
+        prompt: 'Endereço base do serviço compatível (ex.: https://openrouter.ai/api/v1)',
+        ignoreFocusOut: true,
+        validateInput: v => (/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)/.test(v.trim()) ? undefined : 'Use https:// (ou http:// só para localhost).'),
+      })
+    )?.trim();
+    if (!url) return false;
+    const all = { ...cfg().get<Record<string, ProviderSettings>>('providers', {}) };
+    all.custom = { ...(all.custom ?? {}), baseUrl: url };
+    await cfg().update('providers', all, vscode.ConfigurationTarget.Global);
+  }
+  const t = resolveTarget(id);
+  if (!t.model && !(await selectApiModel(id))) return false; // já pede a chave antes de listar os modelos
+  if (t.needsKey && !(await secrets.get(secretKey(id))) && !(await setApiKey(id))) return false;
+  return true;
+}
+
+function effectiveChoice(overrideProvider?: string): ProviderChoice {
+  const w = overrideProvider || cfg().get<string>('provider', 'copilot');
+  return w === 'copilot' || w in providers.PRESETS ? (w as ProviderChoice) : 'copilot';
+}
+
+/** Antes de começar: se o provedor não está utilizável, guia a configuração completa e só então segue. */
+async function readyOrChoose(choice: ProviderChoice): Promise<boolean> {
+  if (choice === 'copilot' && !lmAvailable()) {
+    const c = await vscode.window.showWarningMessage(
+      'CodeLens AI: este IDE não expõe a API de modelos do VS Code (usada pelo Copilot). Quer escolher um provedor por API agora?',
+      'Escolher provedor de IA'
+    );
+    return c ? selectProvider() : false;
+  }
+  return ensureProviderReady(choice);
 }
 
 async function saveProviderModel(id: providers.ApiProviderId, model: string) {
@@ -748,8 +798,9 @@ async function reportApiError(job: Job, id: providers.ApiProviderId, err: unknow
     if (await setApiKey(id)) await runApi(job, id);
   } else if (choice === 'Escolher modelo') {
     if (await selectApiModel(id)) await runApi({ ...job, action: { ...job.action, model: undefined } }, id);
-  } else if (choice === 'Trocar provedor') await selectProvider();
-  else if (choice === 'Ver log') out.show();
+  } else if (choice === 'Trocar provedor') {
+    if (await selectProvider()) await dispatch(job);
+  } else if (choice === 'Ver log') out.show();
 }
 
 async function runApi(job: Job, id: providers.ApiProviderId) {
@@ -879,13 +930,13 @@ async function resolveRepository(git: GitApi, arg: unknown): Promise<GitReposito
 async function completeText(
   prompt: string,
   title: string,
-  override: { provider?: string; model?: string } = {}
+  override: { provider?: string; model?: string } = {},
+  outer?: vscode.CancellationToken
 ): Promise<{ text: string; label: string } | undefined> {
-  const wanted = override.provider || cfg().get<string>('provider', 'copilot');
-  const choice: ProviderChoice = wanted === 'copilot' || wanted in providers.PRESETS ? (wanted as ProviderChoice) : 'copilot';
+  const choice = effectiveChoice(override.provider);
 
   if (choice === 'copilot') {
-    const text = await askModel(prompt, title, override.model || undefined);
+    const text = await askModel(prompt, title, override.model || undefined, outer);
     return text === undefined ? undefined : { text, label: PROVIDER_LABEL.copilot };
   }
 
@@ -901,18 +952,22 @@ async function completeText(
     if (!key) return undefined;
   }
   log(`commit via ${choice}/${model}`);
-  const text = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: `${title} (${t.label} · ${model})`, cancellable: true },
-    (_p, token) => {
-      const ctrl = new AbortController();
-      token.onCancellationRequested(() => ctrl.abort());
-      return providers.generate(
-        { protocol: t.protocol, baseUrl: t.baseUrl, apiKey: key, model, maxTokens: cfg().get<number>('maxTokens', 4096) },
-        prompt,
-        { signal: ctrl.signal, timeoutMs: timeoutFor(choice) }
+  const call = (token: vscode.CancellationToken) => {
+    const ctrl = new AbortController();
+    if (token.isCancellationRequested) ctrl.abort();
+    token.onCancellationRequested(() => ctrl.abort());
+    return providers.generate(
+      { protocol: t.protocol, baseUrl: t.baseUrl, apiKey: key, model, maxTokens: cfg().get<number>('maxTokens', 4096) },
+      prompt,
+      { signal: ctrl.signal, timeoutMs: timeoutFor(choice) }
+    );
+  };
+  const text = outer
+    ? await call(outer)
+    : await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: `${title} (${t.label} · ${model})`, cancellable: true },
+        (_p, token) => call(token)
       );
-    }
-  );
   return { text, label: `${t.label} · ${model}` };
 }
 
@@ -942,6 +997,26 @@ async function loadCommitInstructions(repo: GitRepository): Promise<string> {
   return [inline, fromFile].filter(Boolean).join('\n\n');
 }
 
+const sleep = (ms: number, token: vscode.CancellationToken) =>
+  new Promise<void>(resolve => {
+    let sub: vscode.Disposable | undefined;
+    const t = setTimeout(done, ms);
+    function done() {
+      clearTimeout(t);
+      sub?.dispose();
+      resolve();
+    }
+    sub = token.onCancellationRequested(done);
+  });
+
+interface CommitResult {
+  message: string;
+  label: string;
+  breaking: boolean;
+  attempts: number;
+  malformed: boolean;
+}
+
 async function generateCommitMessage(arg?: unknown) {
   const git = await getGitApi();
   if (!git || !git.repositories.length) {
@@ -951,92 +1026,152 @@ async function generateCommitMessage(arg?: unknown) {
   const repo = await resolveRepository(git, arg);
   if (!repo) return;
 
+  // 1) O que será usado (perguntas ficam antes do aviso de progresso).
+  const groupId = (arg as { id?: string } | undefined)?.id;
+  const fromWorkingTree = groupId === 'workingTree' || groupId === 'untracked';
+  const useStaged = repo.state.indexChanges.length > 0 && !fromWorkingTree;
+  const untracked = useStaged ? [] : (repo.state.untrackedChanges ?? []).map(c => vscode.workspace.asRelativePath(c.uri, false));
+  if (!useStaged) {
+    if (!repo.state.workingTreeChanges.length && !untracked.length) {
+      vscode.window.showInformationMessage('CodeLens AI: não há alterações para commitar.');
+      return;
+    }
+    if (!fromWorkingTree) {
+      const ask = await vscode.window.showInformationMessage(
+        'Nada está preparado (staged). Gerar a mensagem a partir das alterações não preparadas?',
+        'Gerar',
+        'Cancelar'
+      );
+      if (ask !== 'Gerar') return;
+    }
+  }
+
+  // 2) Provedor utilizável: se faltar algo (provedor, modelo, chave), configura tudo em sequência e segue.
+  const override = { provider: cfg().get<string>('commit.provider', ''), model: cfg().get<string>('commit.model', '') };
+  if (!(await readyOrChoose(effectiveChoice(override.provider)))) return;
+
+  // 3) Geração, com um único aviso de progresso e novas tentativas em falhas passageiras.
+  const maxAttempts = Math.min(5, Math.max(1, cfg().get<number>('commit.maxAttempts', 3)));
+  const useEmoji = cfg().get<boolean>('commit.useEmoji', true);
+  const emojiPosition = cfg().get<commit.EmojiPosition>('commit.emojiPosition', 'afterColon');
+  const providerName = PROVIDER_LABEL[effectiveChoice(override.provider)];
+
+  let result: CommitResult | undefined;
   try {
-    let diff = '';
-    let extraFiles: string[] = [];
-    // Vindo do grupo "Changes" (ou de arquivos não rastreados), a intenção é usar as alterações não preparadas.
-    const groupId = (arg as { id?: string } | undefined)?.id;
-    const fromWorkingTree = groupId === 'workingTree' || groupId === 'untracked';
-    if (repo.state.indexChanges.length && !fromWorkingTree) {
-      diff = await repo.diff(true);
-    } else {
-      const untracked = (repo.state.untrackedChanges ?? []).map(c => vscode.workspace.asRelativePath(c.uri, false));
-      if (!repo.state.workingTreeChanges.length && !untracked.length) {
-        vscode.window.showInformationMessage('CodeLens AI: não há alterações para commitar.');
-        return;
+    result = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'CodeLens AI · mensagem de commit', cancellable: true },
+      async (progress, token) => {
+        progress.report({ message: 'Lendo as alterações…' });
+        const diff = await repo.diff(useStaged);
+        if (!diff.trim() && !untracked.length) {
+          vscode.window.showInformationMessage('CodeLens AI: o diff está vazio.');
+          return undefined;
+        }
+        const recent = cfg().get<boolean>('commit.useRecentCommits', true)
+          ? (await repo.log({ maxEntries: 10 }).catch(() => [])).map(c => c.message.split('\n')[0])
+          : [];
+        const prompt = commit.buildCommitPrompt({
+          diff: commit.condenseDiff(diff, cfg().get<number>('commit.maxDiffChars', 24000)),
+          extraFiles: untracked,
+          branch: repo.state.HEAD?.name,
+          recent,
+          language: cfg().get<commit.CommitLanguage>('commit.language', 'pt-BR'),
+          bodyMode: cfg().get<commit.BodyMode>('commit.body', 'auto'),
+          instructions: await loadCommitInstructions(repo),
+        });
+        log(`commit: ${repo.rootUri.fsPath} · ${useStaged ? 'staged' : 'não preparadas'} · diff ${diff.length} caracteres · ${providerName}`);
+
+        const title = 'CodeLens AI ·';
+        const reminder = '\n\nSua resposta anterior não era um JSON válido. Responda SOMENTE com o objeto JSON.';
+        let lastText: string | undefined;
+        let label = providerName;
+        let lastError: unknown;
+        let malformed = false;
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (token.isCancellationRequested) return undefined;
+
+          progress.report({
+            message:
+              attempt === 1
+                ? `Gerando a mensagem (${providerName})…`
+                : `Tentativa ${attempt} de ${maxAttempts}${lastError ? ` · ${describe(lastError).slice(0, 70)}` : ''}…`,
+          });
+
+          try {
+            const res = await completeText(malformed ? prompt + reminder : prompt, title, override, token);
+
+            if (!res) return undefined;
+            
+            lastText = res.text;
+            label = res.label;
+            lastError = undefined;
+
+            const data = commit.parseCommitJson(res.text);
+
+            if (data) {
+              return { message: commit.renderCommit(data, { useEmoji, emojiPosition }), label, breaking: data.breaking, attempts: attempt, malformed: false };
+            }
+            malformed = true;
+            lastError = new Error('resposta fora do formato');
+            log(`commit: tentativa ${attempt}/${maxAttempts} sem JSON válido`);
+          } catch (err) {
+            if (token.isCancellationRequested) return undefined;
+            lastError = err;
+            malformed = false;
+            log(`commit: tentativa ${attempt}/${maxAttempts} falhou: ${describe(err)}`);
+            if (!providers.isTransientError(err) || attempt === maxAttempts) throw err;
+            await sleep(1000 * attempt, token);
+          }
+        }
+        // Sem JSON válido depois de todas as tentativas: usa o texto como veio.
+        if (lastText === undefined) throw lastError ?? new Error('sem resposta do modelo');
+        return { message: commit.fallbackMessage(lastText, useEmoji), label, breaking: false, attempts: maxAttempts, malformed: true };
       }
-      if (!fromWorkingTree) {
-        const ask = await vscode.window.showInformationMessage(
-          'Nada está preparado (staged). Gerar a mensagem a partir das alterações não preparadas?',
-          'Gerar',
-          'Cancelar'
-        );
-        if (ask !== 'Gerar') return;
-      }
-      diff = await repo.diff(false);
-      extraFiles = untracked;
-    }
-    if (!diff.trim() && !extraFiles.length) {
-      vscode.window.showInformationMessage('CodeLens AI: o diff está vazio.');
-      return;
-    }
-
-    const language = cfg().get<commit.CommitLanguage>('commit.language', 'pt-BR');
-    const useEmoji = cfg().get<boolean>('commit.useEmoji', true);
-    const emojiPosition = cfg().get<commit.EmojiPosition>('commit.emojiPosition', 'afterColon');
-    const recent = cfg().get<boolean>('commit.useRecentCommits', true)
-      ? (await repo.log({ maxEntries: 10 }).catch(() => [])).map(c => c.message.split('\n')[0])
-      : [];
-
-    const prompt = commit.buildCommitPrompt({
-      diff: commit.condenseDiff(diff, cfg().get<number>('commit.maxDiffChars', 24000)),
-      extraFiles,
-      branch: repo.state.HEAD?.name,
-      recent,
-      language,
-      bodyMode: cfg().get<commit.BodyMode>('commit.body', 'auto'),
-      instructions: await loadCommitInstructions(repo),
-    });
-    const override = { provider: cfg().get<string>('commit.provider', ''), model: cfg().get<string>('commit.model', '') };
-    const title = 'CodeLens AI · gerando mensagem de commit…';
-
-    let res = await completeText(prompt, title, override);
-    if (!res) return;
-    let data = commit.parseCommitJson(res.text);
-    if (!data) {
-      res = await completeText(`${prompt}\n\nSua resposta anterior não era um JSON válido. Responda SOMENTE com o objeto JSON.`, title, override);
-      if (!res) return;
-      data = commit.parseCommitJson(res.text);
-    }
-
-    let message: string;
-    if (data) {
-      message = commit.renderCommit(data, { useEmoji, emojiPosition });
-    } else {
-      message = commit.fallbackMessage(res.text, useEmoji);
-      vscode.window.showWarningMessage('CodeLens AI: o modelo não devolveu o formato esperado; a mensagem pode não seguir o Conventional Commits. Revise antes de commitar.');
-    }
-    if (!message.trim()) {
-      vscode.window.showWarningMessage('CodeLens AI: o modelo devolveu uma mensagem vazia.');
-      return;
-    }
-
-    if (repo.inputBox.value.trim()) {
-      const c = await vscode.window.showInformationMessage('Já existe uma mensagem no campo de commit. Substituir?', 'Substituir', 'Cancelar');
-      if (c !== 'Substituir') return;
-    }
-    repo.inputBox.value = message;
-    vscode.window.setStatusBarMessage(
-      `CodeLens AI: mensagem gerada (${res.label})${data?.breaking ? ' · breaking change detectada' : ''}.`,
-      6000
     );
   } catch (err) {
     if (err instanceof providers.ProviderError && err.code === 'cancelled') return;
-    log(`falha ao gerar mensagem de commit: ${describe(err)}`);
-    const c = await vscode.window.showErrorMessage(`CodeLens AI: não consegui gerar a mensagem de commit. ${describe(err)}`, 'Escolher provedor de IA', 'Ver log');
-    if (c === 'Escolher provedor de IA') await selectProvider();
-    else if (c === 'Ver log') out.show();
+    await reportCommitError(err, effectiveChoice(override.provider), () => generateCommitMessage(arg));
+    return;
   }
+  if (!result) return;
+
+  if (!result.message.trim()) {
+    vscode.window.showWarningMessage('CodeLens AI: o modelo devolveu uma mensagem vazia.');
+    return;
+  }
+  if (result.malformed) {
+    vscode.window.showWarningMessage('CodeLens AI: o modelo não devolveu o formato esperado; a mensagem pode não seguir o Conventional Commits. Revise antes de commitar.');
+  }
+  if (repo.inputBox.value.trim()) {
+    const c = await vscode.window.showInformationMessage('Já existe uma mensagem no campo de commit. Substituir?', 'Substituir', 'Cancelar');
+    if (c !== 'Substituir') return;
+  }
+  repo.inputBox.value = result.message;
+  vscode.window.setStatusBarMessage(
+    `CodeLens AI: mensagem gerada (${result.label})${result.attempts > 1 ? ` · ${result.attempts} tentativas` : ''}${result.breaking ? ' · breaking change detectada' : ''}.`,
+    6000
+  );
+}
+
+/** Falhou mesmo depois das tentativas: oferece o conserto certo e, se for feito, repete sozinho. */
+async function reportCommitError(err: unknown, choice: ProviderChoice, retry: () => Promise<void>) {
+  const code = err instanceof providers.ProviderError ? err.code : undefined;
+  const msg = describe(err);
+  log(`falha ao gerar mensagem de commit (${code ?? 'erro'}): ${msg}`);
+  const buttons = ['Tentar novamente'];
+  if (code === 'auth' && choice !== 'copilot') buttons.push('Definir chave de API');
+  if (code === 'model' || (choice === 'copilot' && isQuotaError(msg)) ) buttons.push('Escolher modelo');
+  buttons.push('Escolher provedor de IA', 'Ver log');
+  const c = await vscode.window.showErrorMessage(`CodeLens AI: não consegui gerar a mensagem de commit. ${msg}`, ...buttons);
+  if (c === 'Tentar novamente') await retry();
+  else if (c === 'Definir chave de API' && choice !== 'copilot') {
+    if (await setApiKey(choice)) await retry();
+  } else if (c === 'Escolher modelo') {
+    if (await selectModel()) await retry();
+  } else if (c === 'Escolher provedor de IA') {
+    if (await selectProvider()) await retry();
+  } else if (c === 'Ver log') out.show();
 }
 
 async function editCommitInstructions() {
@@ -1074,7 +1209,12 @@ async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: stri
     });
     if (!input?.trim()) return;
   }
-  const job: Job = { uri, sigLine, endLine, name, action, input, at: Date.now() };
+  await dispatch({ uri, sigLine, endLine, name, action, input, at: Date.now() });
+}
+
+/** Escolhe o caminho da ação (API, chat do Copilot ou direto). Também usado para repetir a ação depois de configurar o provedor. */
+async function dispatch(job: Job) {
+  const { action, uri, sigLine, endLine, name, input } = job;
 
   // Provedor por API: não há chat, então todas as ações rodam direto.
   const chosen = currentProvider(action);
