@@ -1,0 +1,84 @@
+name: Publish
+
+# Dispara automaticamente quando uma GitHub Release é publicada,
+# ou manualmente informando a tag (ex.: v0.6.1) para reexecutar apenas a publicação.
+# Cada registro só é publicado se a variável correspondente for "true".
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da GitHub Release a publicar (ex.: v0.6.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '>=22'
+  VSIX_FILE: codelens-ai.vsix
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  publish-vscode:
+    name: Publicar no VS Code Marketplace
+    if: ${{ vars.PUBLISH_VSCODE == 'true' }}
+    runs-on: ubuntu-latest
+    environment: openvsx
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Baixar .vsix da GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ env.RELEASE_TAG }}" --repo "${{ github.repository }}" --pattern "${{ env.VSIX_FILE }}"
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # # Autenticação via Entra ID OIDC (sem PAT global).
+      # # Configure no ambiente GitHub "marketplace":
+      # #   vars.AZURE_CLIENT_ID
+      # #   vars.AZURE_TENANT_ID
+      # - name: Autenticar no Azure (OIDC)
+      #   uses: azure/login@v3
+      #   with:
+      #     client-id: ${{ vars.AZURE_CLIENT_ID }}
+      #     tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      #     allow-no-subscriptions: true
+
+      - name: Publicar no VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.OVSX_PAT_VSCODE }}
+        run: npx --yes @vscode/vsce publish --packagePath "${{ env.VSIX_FILE }}" # --azure-credential
+
+  publish-openvsx:
+    name: Publicar no Open VSX
+    if: ${{ vars.PUBLISH_OPENVSX == 'true' }}
+    runs-on: ubuntu-latest
+    environment: openvsx
+    permissions:
+      contents: read
+    steps:
+      - name: Baixar .vsix da GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ env.RELEASE_TAG }}" --repo "${{ github.repository }}" --pattern "${{ env.VSIX_FILE }}"
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Configure o segredo OVSX_PAT no ambiente GitHub "openvsx".
+      - name: Publicar no Open VSX
+        run: npx --yes ovsx publish "${{ env.VSIX_FILE }}" -p "${{ secrets.OVSX_PAT }}"

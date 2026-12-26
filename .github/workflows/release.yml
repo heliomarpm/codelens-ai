@@ -1,71 +1,69 @@
 name: Release
 
-# Dispara ao criar uma tag v* (ex.: v0.5.2). A publicação nos registros só acontece
-# quando as variáveis do repositório PUBLISH_MARKETPLACE / PUBLISH_OPENVSX forem "true".
+# Dispara ao criar uma tag v* (ex.: v0.6.1) e também pode ser acionada manualmente.
+# Cria a GitHub Release com o pacote .vsix anexado.
+# A publicação no Marketplace e no Open VSX fica no workflow publish.yml.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '>=22'
+  VSIX_FILE: codelens-ai.vsix
 
 jobs:
   package:
+    name: Empacotar e criar Release
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ">=22"
-          cache: npm
-      - name: A tag deve ser igual à versão do package.json
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - run: npm ci
-      - run: npm test
-      - run: npx --yes @vscode/vsce package --out codelens-ai.vsix
-      - uses: actions/upload-artifact@v7
-        with:
-          name: vsix
-          path: codelens-ai.vsix
-      - uses: softprops/action-gh-release@v3
-        with:
-          files: codelens-ai.vsix
-          generate_release_notes: true
-
-  publish-marketplace:
-    needs: package
-    if: ${{ vars.PUBLISH_MARKETPLACE == 'true' }}
-    runs-on: ubuntu-latest
-    environment: marketplace
     permissions:
-      id-token: write
-      contents: read
+      contents: write
     steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: vsix
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ">=22"
-      # Entra ID via OIDC (os PATs globais do Azure DevOps foram aposentados em 01/12/2026).
-      # Defina AZURE_CLIENT_ID e AZURE_TENANT_ID como variáveis do ambiente "marketplace".
-      - uses: azure/login@v3
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          allow-no-subscriptions: true
-      - run: npx --yes @vscode/vsce publish --packagePath codelens-ai.vsix --azure-credential
+      - name: Checkout do repositório
+        uses: actions/checkout@v7
 
-  publish-openvsx:
-    needs: package
-    if: ${{ vars.PUBLISH_OPENVSX == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v7
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Validar se a tag corresponde à versão do package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          EXPECTED="v$(node -p "require('./package.json').version")"
+          if [ "$EXPECTED" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' difere de package.json ('$EXPECTED')."
+            exit 1
+          fi
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Executar testes
+        run: npm test
+
+      - name: Empacotar extensão (.vsix)
+        run: npx --yes @vscode/vsce package --out "${{ env.VSIX_FILE }}"
+
+      - name: Enviar artefato VSIX
+        uses: actions/upload-artifact@v7
         with:
           name: vsix
-      - uses: actions/setup-node@v7
+          path: ${{ env.VSIX_FILE }}
+          if-no-files-found: error
+
+      - name: Criar GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
         with:
-          node-version: ">=22"
-      # Token em open-vsx.org (segredo OVSX_PAT). Depois da 1ª versão, dá para usar publicação confiável.
-      - run: npx --yes ovsx publish codelens-ai.vsix -p "${{ secrets.OVSX_PAT }}"
+          files: ${{ env.VSIX_FILE }}
+          generate_release_notes: true

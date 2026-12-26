@@ -14,9 +14,11 @@ jobs:
         with:
           node-version: ">=22"
           cache: npm
+
       - run: npm ci
       - run: npm test
       - run: npx --yes @vscode/vsce package --out codelens-ai.vsix
+      
       - uses: actions/upload-artifact@v7
         with:
           name: vsix
