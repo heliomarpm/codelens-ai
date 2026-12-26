@@ -4,27 +4,36 @@
 
 ## P1 — Alta
 
-- [ ] **Definir estrategia de testes para `src/extension.ts`**
+- [x] **Definir estrategia de testes para `src/extension.ts`**
   - **Origem:** `discovery`
   - **Motivo:** a orquestracao com a API do VS Code (CodeLens, `@codelens`, `SecretStorage`, SCM) nao possui testes automatizados.
   - **Referencia:** [TESTING.md](./TESTING.md), [src/extension.ts](../src/extension.ts)
+  - **Evidencia:** estratégia definida e aplicada com Vitest + `vi.mock("vscode")`; 4 novas suítes criadas ([config.test.ts](../tests/config.test.ts), [provider.test.ts](../tests/provider.test.ts), [editor.test.ts](../tests/editor.test.ts), [commit-service.test.ts](../tests/commit-service.test.ts)), 8/8 arquivos e 32 testes passando.
+
+- [ ] **Expandir testes unitários com mock `vscode` para `copilot`, `providers-ui` e `commit-plan`**
+  - **Origem:** `refactor`
+  - **Motivo:** completar a cobertura dos módulos extraídos de `src/extension.ts`.
+  - **Referencia:** [src/execution/copilot.ts](../src/execution/copilot.ts), [src/execution/providers-ui.ts](../src/execution/providers-ui.ts), [src/git/commit-plan.ts](../src/git/commit-plan.ts)
 
 ## P2 — Media
 
-- [ ] **Configurar linter/formatador no projeto e no CI**
+- [x] **Configurar linter/formatador no projeto e no CI**
   - **Origem:** `discovery`
   - **Motivo:** nao ha ESLint, Prettier ou `.editorconfig`; apenas `tsc` faz verificacao estatica.
-  - **Referencia:** [GUIDELINE.md](./GUIDELINE.md), [.github/workflows/ci.yml](../.github/workflows/ci.yml)
+  - **Referencia:** [GUIDELINE.md](./GUIDELINE.md), [biome.json](../biome.json), [.github/workflows/ci.yml](../.github/workflows/ci.yml)
+  - **Evidencia:** Biome configurado em `biome.json` e scripts `check`/`lint`/`format` no `package.json`; `npx biome check src tests` com 0 erros.
 
-- [ ] **Adicionar medicao de cobertura de codigo nos testes**
+- [x] **Adicionar medicao de cobertura de codigo nos testes**
   - **Origem:** `discovery`
   - **Motivo:** nao ha ferramenta ou flag de cobertura configurada no script `test`.
-  - **Referencia:** [TESTING.md](./TESTING.md), [package.json](../package.json)
+  - **Referencia:** [TESTING.md](./TESTING.md), [package.json](../package.json), [vitest.config.mts](../vitest.config.mts)
+  - **Evidencia:** `@vitest/coverage-v8` configurado em `vitest.config.mts` e script `npm run test:c` no `package.json`.
 
-- [ ] **Revisar regex `EMOJI_RE` com testes de caracterizacao para eliminar erro do Biome**
+- [x] **Revisar regex `EMOJI_RE` com testes de caracterizacao para eliminar erro do Biome**
   - **Origem:** `refactor`
   - **Motivo:** unico erro restante no `biome check` (`noMisleadingCharacterClass`), mantido intocado na refatoracao para preservar comportamento.
   - **Referencia:** [src/commands/commit.ts](../src/commands/commit.ts#L227), [tests/commit.test.ts](../tests/commit.test.ts)
+  - **Evidencia:** convertido para alternância em `src/commands/commit.ts`, adicionados testes de caracterização em `tests/commit.test.ts`, `biome check src tests` com 0 erros e `npm run test` com 8/8 arquivos (32 testes) verdes.
 
 - [ ] **Atualizar documentacao arquitetural para refletir a nova estrutura de modulos**
   - **Origem:** `refactor`
