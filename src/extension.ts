@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as providers from './providers';
 import {
   LineEdit,
   applyLineEdit,
@@ -8,6 +9,7 @@ import {
   dedent,
   extractCode,
   identOf,
+  isFunctionLikeDecl,
   isTestSymbol,
   signatureLine,
   splitAnswer,
@@ -15,6 +17,7 @@ import {
 
 type ActionType = 'replace' | 'doc' | 'newFile' | 'chat';
 type Via = 'chat' | 'direct';
+type ApiKind = 'replace' | 'doc' | 'newFile' | 'explain';
 
 interface LensAction {
   id: string;
@@ -22,6 +25,10 @@ interface LensAction {
   prompt: string;
   type?: ActionType;
   via?: Via;
+  provider?: string;
+  model?: string;
+  apiType?: ApiKind;
+  apiPrompt?: string;
   more?: boolean;
   hideInTests?: boolean;
   enabled?: boolean;
@@ -44,11 +51,15 @@ interface Prepared {
   top: number;
   version: number;
   basePrompt: string;
-  type: Exclude<ActionType, 'chat'>;
+  type: ApiKind;
+  source?: string;
 }
 
 const SECTION = 'codelensAi';
 const cfg = () => vscode.workspace.getConfiguration(SECTION);
+// Alguns forks (ex.: sem Copilot) não expõem vscode.lm / vscode.chat: nunca assumir que existem.
+const lmAvailable = () => typeof (vscode as unknown as { lm?: { selectChatModels?: unknown } }).lm?.selectChatModels === 'function';
+let hasChatParticipant = false;
 const splitLines = (text: string) => text.split(/\r?\n/);
 
 const KIND_MAP: Record<string, vscode.SymbolKind> = {
@@ -58,6 +69,7 @@ const KIND_MAP: Record<string, vscode.SymbolKind> = {
   Function: vscode.SymbolKind.Function,
   Method: vscode.SymbolKind.Method,
   Constructor: vscode.SymbolKind.Constructor,
+  Object: vscode.SymbolKind.Object,
 };
 
 // Contêineres onde vale a pena descer para achar métodos.
@@ -68,6 +80,14 @@ const CONTAINERS = new Set<vscode.SymbolKind>([
   vscode.SymbolKind.Namespace,
   vscode.SymbolKind.Module,
   vscode.SymbolKind.Object,
+]);
+
+// TypeScript/JavaScript: `const X = { ... }` e `const f = () => {}` chegam como Constant/Variable/Property/Field.
+const VALUE_KINDS = new Set<vscode.SymbolKind>([
+  vscode.SymbolKind.Constant,
+  vscode.SymbolKind.Variable,
+  vscode.SymbolKind.Property,
+  vscode.SymbolKind.Field,
 ]);
 
 const WHAT: Record<Exclude<ActionType, 'chat'>, string> = {
@@ -94,7 +114,15 @@ function describe(err: unknown): string {
 }
 
 function activeActions(): LensAction[] {
-  return cfg().get<LensAction[]>('actions', []).filter(a => a.enabled !== false);
+  // actionOverrides: troca provedor/modelo de uma ação pelo id, sem copiar a lista inteira de ações.
+  const overrides = cfg().get<Record<string, { provider?: string; model?: string }>>('actionOverrides', {});
+  return cfg()
+    .get<LensAction[]>('actions', [])
+    .filter(a => a.enabled !== false)
+    .map(a => {
+      const o = overrides[a.id];
+      return o ? { ...a, provider: o.provider || a.provider, model: o.model || a.model } : a;
+    });
 }
 
 function viaOf(a: LensAction): Via {
@@ -142,9 +170,17 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
       for (const s of list) {
         const ident = identOf(s.name);
         const key = `${ident}|${s.range.end.line}`;
-        if (kinds.has(s.kind) && !seen.has(key)) {
+        // Constantes/variáveis: função (arrow/function) ou objeto-contêiner (const X = { métodos }).
+        let kind: vscode.SymbolKind = s.kind;
+        let sig = -1;
+        if (VALUE_KINDS.has(s.kind)) {
+          sig = signatureLine(lines, s.range.start.line, s.range.end.line, s.selectionRange.start.line, ident);
+          if (isFunctionLikeDecl(lines, sig, s.range.end.line)) kind = vscode.SymbolKind.Function;
+          else if (s.children.length) kind = vscode.SymbolKind.Object;
+        }
+        if (kinds.has(kind) && !seen.has(key)) {
           // Âncora na linha da assinatura (não no docblock, que em alguns provedores faz parte do range).
-          const sig = signatureLine(lines, s.range.start.line, s.range.end.line, s.selectionRange.start.line, ident);
+          if (sig < 0) sig = signatureLine(lines, s.range.start.line, s.range.end.line, s.selectionRange.start.line, ident);
           if (s.range.end.line - sig + 1 >= minLines) {
             seen.add(key);
             const at = new vscode.Range(sig, 0, sig, 0);
@@ -175,7 +211,7 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
           }
         }
         // Desce apenas em contêineres (classe → métodos), nunca em funções internas.
-        if (CONTAINERS.has(s.kind) && s.children.length) visit(s.children);
+        if (CONTAINERS.has(kind) && s.children.length) visit(s.children);
       }
     };
     visit(symbols);
@@ -197,9 +233,10 @@ async function chooseModel(models: vscode.LanguageModelChat[], placeholder: stri
   return (await vscode.window.showQuickPick(items, { placeHolder: placeholder, matchOnDescription: true }))?.model;
 }
 
-async function pickModel(): Promise<ModelChoice> {
+async function pickModel(preferId?: string): Promise<ModelChoice> {
+  if (!lmAvailable()) return {};
   // Ações diretas não enxergam o seletor do chat: usa o modelo fixado, senão o último visto no chat.
-  const saved = cfg().get<string>('modelId', '') || state.get<string>('lastChatModelId', '');
+  const saved = preferId || cfg().get<string>('modelId', '') || state.get<string>('lastChatModelId', '');
   if (saved) {
     const m = await vscode.lm.selectChatModels({ id: saved });
     if (m.length) return { model: m[0] };
@@ -223,10 +260,16 @@ async function pickModel(): Promise<ModelChoice> {
   return { model: chosen };
 }
 
-async function askModel(prompt: string, title: string): Promise<string | undefined> {
-  const picked = await pickModel();
+async function askModel(prompt: string, title: string, preferId?: string): Promise<string | undefined> {
+  const picked = await pickModel(preferId);
   if (picked.cancelled) return undefined;
-  if (!picked.model) throw new Error('Nenhum modelo de linguagem disponível (instale/entre no GitHub Copilot).');
+  if (!picked.model) {
+    throw new Error(
+      lmAvailable()
+        ? 'Nenhum modelo de linguagem disponível (instale/entre no GitHub Copilot).'
+        : 'Este IDE não expõe a API de modelos do VS Code (usada pelo provedor GitHub Copilot).'
+    );
+  }
   const model = picked.model;
   lastModelLabel = model.name;
   log(`usando modelo ${model.vendor}/${model.id}`);
@@ -274,15 +317,25 @@ async function applyEdit(doc: vscode.TextDocument, e: LineEdit): Promise<boolean
   return vscode.workspace.applyEdit(we);
 }
 
-async function prepare(job: Job): Promise<Prepared | undefined> {
+async function prepare(job: Job, opts: { api?: boolean } = {}): Promise<Prepared | undefined> {
   const doc = await vscode.workspace.openTextDocument(job.uri);
   await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
   const lines = splitLines(doc.getText());
   const top = declarationTop(lines, job.sigLine);
   const code = dedent(lines.slice(top, job.endLine + 1).join('\n'));
-  const type = (job.action.type ?? 'replace') as ActionType;
-  if (type === 'chat') return undefined;
-  const basePrompt = job.action.prompt.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+  let type: ApiKind;
+  let template = job.action.prompt;
+  if (opts.api) {
+    // Sem chat: ações do tipo "chat" viram explicação; Testes usa apiType/apiPrompt.
+    template = job.action.apiPrompt ?? job.action.prompt;
+    const t = job.action.type ?? 'replace';
+    type = job.action.apiType ?? (t === 'chat' ? 'explain' : t);
+  } else {
+    const t = (job.action.type ?? 'replace') as ActionType;
+    if (t === 'chat') return undefined;
+    type = t;
+  }
+  const basePrompt = template.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     const vars: Record<string, string> = {
       code,
       language: doc.languageId,
@@ -318,7 +371,7 @@ async function deliver(p: Prepared, result: string): Promise<Outcome> {
       return 'stale';
     }
     await applyEdit(doc, edit);
-    vscode.window.setStatusBarMessage(`CodeLens AI: "${job.action.title}" aplicado em ${job.name} (Ctrl+Z desfaz).`, 6000);
+    vscode.window.setStatusBarMessage(`CodeLens AI: "${job.action.title}" aplicado em ${job.name}${p.source ? ` · ${p.source}` : ''} (Ctrl+Z desfaz).`, 6000);
     return 'applied';
   };
 
@@ -342,14 +395,22 @@ async function deliver(p: Prepared, result: string): Promise<Outcome> {
 async function runDirect(job: Job, retried = false) {
   const p = await prepare(job);
   if (!p) return;
-  const prompt = `${p.basePrompt}\n\n${formatHint(p.type, false)}`;
+  const prompt = `${p.basePrompt}\n\n${formatHint(p.type as Exclude<ActionType, 'chat'>, false)}`;
 
   let answer: string | undefined;
   try {
-    answer = await askModel(prompt, `CodeLens AI · ${job.action.title} · ${job.name}…`);
+    answer = await askModel(prompt, `CodeLens AI · ${job.action.title} · ${job.name}…`, job.action.model);
   } catch (err) {
     const msg = describe(err);
     log(`falha em "${job.action.id}" (${job.name}) com ${lastModelLabel || 'modelo desconhecido'}: ${msg}`);
+    if (!lmAvailable()) {
+      const c = await vscode.window.showWarningMessage(
+        'CodeLens AI: este IDE não expõe a API de modelos do VS Code, usada pelo provedor GitHub Copilot. Use um provedor por API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama…).',
+        'Escolher provedor de IA'
+      );
+      if (c) await selectProvider();
+      return;
+    }
     if (cfg().get<boolean>('fallbackToChat', false)) {
       await sendPlainChat(p.basePrompt);
       vscode.window.showInformationMessage(`CodeLens AI: não consegui gerar direto (${msg}). Abri o chat.`);
@@ -434,7 +495,7 @@ const chatHandler: vscode.ChatRequestHandler = async (request, _ctx, stream, tok
 
     stream.progress(`${job.action.title} · ${job.name}…`);
     const response = await request.model.sendRequest(
-      [vscode.LanguageModelChatMessage.User(`${p.basePrompt}\n\n${formatHint(p.type, true)}`)],
+      [vscode.LanguageModelChatMessage.User(`${p.basePrompt}\n\n${formatHint(p.type as Exclude<ActionType, 'chat'>, true)}`)],
       {},
       token
     );
@@ -465,6 +526,299 @@ const chatHandler: vscode.ChatRequestHandler = async (request, _ctx, stream, tok
   return {};
 };
 
+// ───────────────────────── Provedores por API ─────────────────────────
+
+type ProviderChoice = 'copilot' | providers.ApiProviderId;
+
+const PROVIDER_LABEL: Record<ProviderChoice, string> = {
+  copilot: 'GitHub Copilot',
+  ...(Object.fromEntries(Object.entries(providers.PRESETS).map(([k, v]) => [k, v.label])) as Record<providers.ApiProviderId, string>),
+};
+const API_IDS = Object.keys(providers.PRESETS) as providers.ApiProviderId[];
+
+interface ProviderSettings {
+  model?: string;
+  baseUrl?: string;
+  protocol?: string;
+}
+
+let secrets: vscode.SecretStorage;
+let expl: vscode.OutputChannel;
+let statusItem: vscode.StatusBarItem;
+let explMarkdown = '';
+const explChanged = new vscode.EventEmitter<vscode.Uri>();
+const EXPL_URI = vscode.Uri.from({ scheme: 'codelens-ai-expl', path: '/Explicacao-CodeLens-AI.md' });
+
+class ExplanationProvider implements vscode.TextDocumentContentProvider {
+  readonly onDidChange = explChanged.event;
+  provideTextDocumentContent(): string {
+    return explMarkdown;
+  }
+}
+
+const secretKey = (id: providers.ApiProviderId) => `codelensAi.apiKey.${id}`;
+
+function currentProvider(action?: LensAction): ProviderChoice {
+  const id = (action?.provider || cfg().get<string>('provider', 'copilot')) as ProviderChoice;
+  return id === 'copilot' || id in providers.PRESETS ? id : 'copilot';
+}
+
+function providerSettings(id: providers.ApiProviderId): ProviderSettings {
+  return cfg().get<Record<string, ProviderSettings>>('providers', {})[id] ?? {};
+}
+
+function resolveTarget(id: providers.ApiProviderId, action?: LensAction) {
+  const preset = providers.PRESETS[id];
+  const s = providerSettings(id);
+  const protocol: providers.Protocol = id === 'custom' ? (s.protocol === 'anthropic' ? 'anthropic' : 'openai') : preset.protocol;
+  return {
+    protocol,
+    baseUrl: s.baseUrl || preset.baseUrl,
+    model: action?.model || s.model || '',
+    needsKey: preset.needsKey,
+    label: preset.label,
+  };
+}
+
+function timeoutFor(id: providers.ApiProviderId): number {
+  const s = cfg().get<number>('timeoutSeconds', 0);
+  return (s > 0 ? s : id === 'ollama' ? 300 : 120) * 1000;
+}
+
+function updateStatusBar() {
+  const id = currentProvider();
+  if (id === 'copilot') {
+    statusItem.hide();
+    return;
+  }
+  const model = providerSettings(id).model;
+  statusItem.text = `$(sparkle) CodeLens AI · ${PROVIDER_LABEL[id]}`;
+  statusItem.tooltip = `CodeLens AI usa ${PROVIDER_LABEL[id]}${model ? ` (${model})` : ''}. As ações rodam direto, sem o chat. Clique para trocar o provedor.`;
+  statusItem.show();
+}
+
+async function pickApiProvider(placeHolder: string): Promise<providers.ApiProviderId | undefined> {
+  const items = await Promise.all(
+    API_IDS.map(async id => ({
+      label: PROVIDER_LABEL[id],
+      description: (await secrets.get(secretKey(id))) ? 'chave definida' : providers.PRESETS[id].needsKey ? 'sem chave' : '',
+      id,
+    }))
+  );
+  return (await vscode.window.showQuickPick(items, { placeHolder }))?.id;
+}
+
+async function setApiKey(id?: providers.ApiProviderId): Promise<string | undefined> {
+  const target = id ?? (await pickApiProvider('Para qual provedor definir a chave de API?'));
+  if (!target) return undefined;
+  const key = await vscode.window.showInputBox({
+    prompt: `Chave de API · ${PROVIDER_LABEL[target]}`,
+    placeHolder: 'Cole a chave (fica no cofre do VS Code, nunca no settings.json)',
+    password: true,
+    ignoreFocusOut: true,
+  });
+  if (!key?.trim()) return undefined;
+  await secrets.store(secretKey(target), key.trim());
+  vscode.window.setStatusBarMessage(`CodeLens AI: chave de ${PROVIDER_LABEL[target]} salva.`, 4000);
+  return key.trim();
+}
+
+async function clearApiKey() {
+  const target = await pickApiProvider('Remover a chave de qual provedor?');
+  if (!target) return;
+  await secrets.delete(secretKey(target));
+  vscode.window.setStatusBarMessage(`CodeLens AI: chave de ${PROVIDER_LABEL[target]} removida.`, 4000);
+}
+
+async function selectProvider() {
+  const active = currentProvider();
+  const ids: ProviderChoice[] = ['copilot', ...API_IDS];
+  const choice = await vscode.window.showQuickPick(
+    ids.map(id => ({
+      label: PROVIDER_LABEL[id],
+      description: id === active ? '● ativo' : id === 'copilot' ? 'chat do Copilot, com @codelens' : 'direto, sem chat',
+      id,
+    })),
+    { placeHolder: 'Provedor de IA do CodeLens AI' }
+  );
+  if (!choice) return;
+  let target = vscode.ConfigurationTarget.Global;
+  if (vscode.workspace.workspaceFolders?.length) {
+    const scope = await vscode.window.showQuickPick(['Em todos os projetos', 'Só neste workspace'], {
+      placeHolder: 'Onde aplicar a escolha?',
+    });
+    if (!scope) return;
+    if (scope === 'Só neste workspace') target = vscode.ConfigurationTarget.Workspace;
+  }
+  await cfg().update('provider', choice.id, target);
+  updateStatusBar();
+}
+
+async function saveProviderModel(id: providers.ApiProviderId, model: string) {
+  const all = { ...cfg().get<Record<string, ProviderSettings>>('providers', {}) };
+  all[id] = { ...(all[id] ?? {}), model };
+  await cfg().update('providers', all, vscode.ConfigurationTarget.Global);
+  updateStatusBar();
+}
+
+/** Lista os modelos do próprio provedor (sem nomes fixos) e grava a escolha. */
+async function selectApiModel(id: providers.ApiProviderId): Promise<string | undefined> {
+  const t = resolveTarget(id);
+  let key = await secrets.get(secretKey(id));
+  if (t.needsKey && !key) {
+    key = await setApiKey(id);
+    if (!key) return undefined;
+  }
+
+  let ids: string[] = [];
+  try {
+    ids = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `CodeLens AI · listando modelos de ${t.label}…` },
+      () => providers.listModels({ protocol: t.protocol, baseUrl: t.baseUrl, apiKey: key }, { timeoutMs: 20000 })
+    );
+  } catch (err) {
+    log(`listModels ${id}: ${describe(err)}`);
+    vscode.window.showWarningMessage(`CodeLens AI: não consegui listar os modelos (${describe(err)}). Digite o nome do modelo.`);
+  }
+
+  const MANUAL = '$(edit) Digitar o nome do modelo…';
+  const picked = await vscode.window.showQuickPick([MANUAL, ...ids], {
+    placeHolder: `Modelo de ${t.label}`,
+    matchOnDescription: true,
+  });
+  if (!picked) return undefined;
+  const model =
+    picked === MANUAL
+      ? (await vscode.window.showInputBox({ prompt: `Nome do modelo em ${t.label}`, ignoreFocusOut: true }))?.trim()
+      : picked;
+  if (!model) return undefined;
+  await saveProviderModel(id, model);
+  return model;
+}
+
+// Explicações (destino padrão: painel Output; opcional: Markdown ao lado)
+async function openExplanation() {
+  if (cfg().get<string>('explanationTarget', 'output') === 'markdown') {
+    try {
+      await vscode.commands.executeCommand('markdown.showPreviewToSide', EXPL_URI);
+    } catch {
+      const d = await vscode.workspace.openTextDocument(EXPL_URI);
+      await vscode.window.showTextDocument(d, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+    }
+  } else {
+    expl.show(true);
+  }
+}
+
+function showExplanation(job: Job, label: string, text: string, force = false) {
+  let target = cfg().get<string>('explanationTarget', 'output');
+  if (target === 'off' && force) target = 'output';
+  if (target === 'off' || !text.trim()) return;
+
+  const header = `${job.action.title} · ${job.name} · ${label}`;
+  if (target === 'markdown') {
+    explMarkdown = `# ${header}\n\n${text.trim()}\n`;
+    explChanged.fire(EXPL_URI);
+  } else {
+    expl.appendLine(`── ${new Date().toLocaleTimeString()} · ${header} ──`);
+    expl.appendLine(text.trim());
+    expl.appendLine('');
+  }
+  if (force || cfg().get<boolean>('explanationAutoOpen', false)) {
+    void openExplanation();
+    return;
+  }
+  void vscode.window.showInformationMessage(`${job.action.title}: explicação disponível.`, 'Ver explicação').then(c => {
+    if (c) void openExplanation();
+  });
+}
+
+async function reportApiError(job: Job, id: providers.ApiProviderId, err: unknown) {
+  const code = err instanceof providers.ProviderError ? err.code : 'http';
+  const msg = describe(err);
+  log(`falha API ${id} (${code}): ${msg}`);
+  const buttons: string[] = [];
+  if (code === 'auth') buttons.push('Definir chave de API');
+  if (code === 'model') buttons.push('Escolher modelo');
+  if (code === 'quota') buttons.push('Trocar provedor');
+  buttons.push('Ver log');
+  const choice = await vscode.window.showErrorMessage(`CodeLens AI · ${PROVIDER_LABEL[id]}: ${msg}`, ...buttons);
+  if (choice === 'Definir chave de API') {
+    if (await setApiKey(id)) await runApi(job, id);
+  } else if (choice === 'Escolher modelo') {
+    if (await selectApiModel(id)) await runApi({ ...job, action: { ...job.action, model: undefined } }, id);
+  } else if (choice === 'Trocar provedor') await selectProvider();
+  else if (choice === 'Ver log') out.show();
+}
+
+async function runApi(job: Job, id: providers.ApiProviderId) {
+  const t = resolveTarget(id, job.action);
+  const p = await prepare(job, { api: true });
+  if (!p) return;
+
+  let model = t.model;
+  if (!model) {
+    model = (await selectApiModel(id)) ?? '';
+    if (!model) return;
+  }
+  let key = await secrets.get(secretKey(id));
+  if (t.needsKey && !key) {
+    key = await setApiKey(id);
+    if (!key) return;
+  }
+
+  const kind = p.type;
+  if (kind === 'newFile' && !state.get('apiTestsNoticeShown')) {
+    await state.update('apiTestsNoticeShown', true);
+    void vscode.window.showInformationMessage(
+      'CodeLens AI: pela API, "Testes" gera o arquivo de testes sem enxergar o resto do projeto nem rodar a suíte. Para o fluxo completo, use o provedor GitHub Copilot com o chat em modo Agent.'
+    );
+  }
+
+  const wantExplanation = kind === 'replace' && cfg().get<string>('explanationTarget', 'output') !== 'off';
+  const prompt = kind === 'explain' ? p.basePrompt : `${p.basePrompt}\n\n${formatHint(kind, wantExplanation)}`;
+  const label = `${t.label} · ${model}`;
+  p.source = label;
+  log(`API ${id}/${model}: ${job.action.id} em ${job.name}`);
+
+  let text: string;
+  try {
+    text = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: `CodeLens AI · ${job.action.title} · ${job.name} (${label})…`,
+        cancellable: true,
+      },
+      (_p, token) => {
+        const ctrl = new AbortController();
+        token.onCancellationRequested(() => ctrl.abort());
+        return providers.generate(
+          { protocol: t.protocol, baseUrl: t.baseUrl, apiKey: key, model, maxTokens: cfg().get<number>('maxTokens', 4096) },
+          prompt,
+          { signal: ctrl.signal, timeoutMs: timeoutFor(id) }
+        );
+      }
+    );
+  } catch (err) {
+    if (err instanceof providers.ProviderError && err.code === 'cancelled') return;
+    await reportApiError(job, id, err);
+    return;
+  }
+
+  if (kind === 'explain') {
+    showExplanation(job, label, text, true);
+    return;
+  }
+
+  const { code, explanation } = kind === 'replace' ? splitAnswer(text) : { code: extractCode(text), explanation: '' };
+  if (!code.trim()) {
+    vscode.window.showWarningMessage('CodeLens AI: o modelo não devolveu código.');
+    return;
+  }
+  const outcome = await deliver(p, code);
+  if (outcome === 'applied' && explanation) showExplanation(job, label, explanation);
+}
+
 // ───────────────────────── Comandos ─────────────────────────
 
 async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: string, actionId: string) {
@@ -484,6 +838,13 @@ async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: stri
   }
   const job: Job = { uri, sigLine, endLine, name, action, input, at: Date.now() };
 
+  // Provedor por API: não há chat, então todas as ações rodam direto.
+  const chosen = currentProvider(action);
+  if (chosen !== 'copilot') {
+    await runApi(job, chosen);
+    return;
+  }
+
   if (action.type === 'chat') {
     // Ação só de conversa: envia o prompt ao chat sem aplicar nada.
     const p = await vscode.workspace.openTextDocument(uri);
@@ -500,7 +861,7 @@ async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: stri
     return;
   }
 
-  if (viaOf(action) === 'chat') await runViaChat(job);
+  if (viaOf(action) === 'chat' && hasChatParticipant) await runViaChat(job);
   else await runDirect(job);
 }
 
@@ -552,6 +913,12 @@ async function pick() {
 }
 
 async function selectModel(): Promise<boolean> {
+  const chosen = currentProvider();
+  if (chosen !== 'copilot') return !!(await selectApiModel(chosen));
+  if (!lmAvailable()) {
+    vscode.window.showWarningMessage('CodeLens AI: este IDE não expõe a API de modelos do VS Code. Escolha um provedor por API.');
+    return false;
+  }
   const models = await vscode.lm.selectChatModels({});
   if (!models.length) {
     vscode.window.showWarningMessage('CodeLens AI: nenhum modelo disponível. Verifique o GitHub Copilot.');
@@ -589,10 +956,24 @@ async function migrateOldSettings(context: vscode.ExtensionContext) {
 
 export function activate(context: vscode.ExtensionContext) {
   state = context.globalState;
+  secrets = context.secrets;
+  expl = vscode.window.createOutputChannel('CodeLens AI · Explicações');
+  statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
+  statusItem.command = 'codelensAi.selectProvider';
+  context.subscriptions.push(expl, statusItem);
+  updateStatusBar();
   out = vscode.window.createOutputChannel('CodeLens AI');
   context.subscriptions.push(out);
   const provider = new CodeLensAiProvider();
   void migrateOldSettings(context);
+
+  const chatApi = (vscode as unknown as { chat?: { createChatParticipant?: typeof vscode.chat.createChatParticipant } }).chat;
+  if (chatApi?.createChatParticipant) {
+    hasChatParticipant = true;
+    context.subscriptions.push(chatApi.createChatParticipant('codelens-ai.assistant', chatHandler));
+  } else {
+    log('API de chat do VS Code indisponível: ações "via chat" rodam direto.');
+  }
 
   context.subscriptions.push(
     // Seletor '*' tem pontuação menor que o de uma linguagem específica; assim os botões ficam
@@ -600,13 +981,19 @@ export function activate(context: vscode.ExtensionContext) {
     // dentro do provider (codelensAi.languages).
     vscode.languages.registerCodeLensProvider('*', provider),
     vscode.workspace.registerTextDocumentContentProvider('codelens-ai', new ProposalProvider()),
-    vscode.chat.createChatParticipant('codelens-ai.assistant', chatHandler),
+    vscode.workspace.registerTextDocumentContentProvider('codelens-ai-expl', new ExplanationProvider()),
     vscode.commands.registerCommand('codelensAi.run', run),
     vscode.commands.registerCommand('codelensAi.more', more),
     vscode.commands.registerCommand('codelensAi.pick', pick),
     vscode.commands.registerCommand('codelensAi.selectModel', selectModel),
+    vscode.commands.registerCommand('codelensAi.selectProvider', selectProvider),
+    vscode.commands.registerCommand('codelensAi.setApiKey', () => setApiKey()),
+    vscode.commands.registerCommand('codelensAi.clearApiKey', clearApiKey),
     vscode.workspace.onDidChangeConfiguration(e => {
-      if (e.affectsConfiguration(SECTION)) provider.refresh();
+      if (e.affectsConfiguration(SECTION)) {
+        provider.refresh();
+        updateStatusBar();
+      }
     })
   );
 }

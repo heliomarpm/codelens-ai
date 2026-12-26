@@ -1,8 +1,8 @@
 {
   "name": "codelens-ai",
   "displayName": "CodeLens AI",
-  "description": "CodeLens com ações de IA acima de funções e classes: Refatorar, Robustecer, Clean Code, Documentar e Testes, aplicadas direto no código.",
-  "version": "0.4.1",
+  "description": "CodeLens com ações de IA acima de funções e classes (Refatorar, Robustecer, Clean Code, Documentar, Testes e mais), aplicadas direto no código. Funciona com o Copilot ou com chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
+  "version": "0.5.3",
   "publisher": "heliomarpm",
   "license": "MIT",
   "repository": {
@@ -37,6 +37,18 @@
       {
         "command": "codelensAi.selectModel",
         "title": "CodeLens AI: Escolher modelo"
+      },
+      {
+        "command": "codelensAi.selectProvider",
+        "title": "CodeLens AI: Escolher provedor de IA"
+      },
+      {
+        "command": "codelensAi.setApiKey",
+        "title": "CodeLens AI: Definir chave de API"
+      },
+      {
+        "command": "codelensAi.clearApiKey",
+        "title": "CodeLens AI: Remover chave de API"
       }
     ],
     "chatParticipants": [
@@ -77,7 +89,7 @@
         "codelensAi.fallbackToChat": {
           "type": "boolean",
           "default": false,
-          "description": "Se a geração direta falhar, abre o chat automaticamente em vez de mostrar o erro com opções."
+          "description": "(Provedor Copilot) Se a geração direta falhar, abre o chat automaticamente em vez de mostrar o erro com opções."
         },
         "codelensAi.chatCommand": {
           "type": "string",
@@ -94,7 +106,8 @@
               "Struct",
               "Function",
               "Method",
-              "Constructor"
+              "Constructor",
+              "Object"
             ]
           },
           "default": [
@@ -104,7 +117,7 @@
             "Method",
             "Constructor"
           ],
-          "description": "Tipos de símbolo que recebem CodeLens."
+          "description": "Tipos de símbolo que recebem CodeLens. \"Function\" inclui `const f = () => {}`; \"Method\" inclui métodos de `const X = { … }`; \"Object\" (opcional) põe o CodeLens no próprio objeto `const X = { … }`."
         },
         "codelensAi.languages": {
           "type": "array",
@@ -122,7 +135,12 @@
             "java",
             "go",
             "rust",
-            "vue"
+            "vue",
+            "kotlin",
+            "swift",
+            "dart",
+            "c",
+            "cpp"
           ],
           "description": "Linguagens com CodeLens."
         },
@@ -192,6 +210,37 @@
                 "type": "boolean",
                 "default": false,
                 "description": "Esconde a ação em classes e métodos de teste."
+              },
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "copilot",
+                  "anthropic",
+                  "openai",
+                  "gemini",
+                  "deepseek",
+                  "ollama",
+                  "custom"
+                ],
+                "description": "Provedor desta ação (padrão: codelensAi.provider)."
+              },
+              "model": {
+                "type": "string",
+                "description": "Modelo desta ação em provedores por API (padrão: o modelo do provedor)."
+              },
+              "apiType": {
+                "type": "string",
+                "enum": [
+                  "replace",
+                  "doc",
+                  "newFile",
+                  "explain"
+                ],
+                "description": "Como a ação se comporta sem chat. Padrão: o próprio type; ações \"chat\" viram \"explain\"."
+              },
+              "apiPrompt": {
+                "type": "string",
+                "description": "Prompt alternativo usado sem chat (ex.: sem pedir para vasculhar o projeto ou rodar testes)."
               }
             }
           },
@@ -229,7 +278,9 @@
               "title": "Testes",
               "type": "chat",
               "prompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}). Antes de escrever, procure no projeto se já existe um arquivo de testes para essa classe/arquivo: se existir, adicione os novos testes nele, seguindo o estilo existente (framework, nomenclatura, data providers/fixtures); se não existir, crie o arquivo na convenção de pastas do projeto. Cubra caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos. Ao final, execute os testes e informe o resultado.\n\n```{{language}}\n{{code}}\n```",
-              "hideInTests": true
+              "hideInTests": true,
+              "apiType": "newFile",
+              "apiPrompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}) com o framework de testes mais comum do ecossistema, cobrindo caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos.\n\n```{{language}}\n{{code}}\n```"
             },
             {
               "id": "explain",
@@ -309,13 +360,217 @@
             "**/__tests__/**"
           ],
           "description": "Arquivos considerados código de teste. Neles, ações com \"hideInTests\": true (padrão: Testes) não aparecem. Atributos como [Fact], #[Test] e @test, e nomes como testFoo ou FooTest, também são reconhecidos fora desses arquivos."
+        },
+        "codelensAi.provider": {
+          "type": "string",
+          "default": "copilot",
+          "enum": [
+            "copilot",
+            "anthropic",
+            "openai",
+            "gemini",
+            "deepseek",
+            "ollama",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "Chat do Copilot (ações via @codelens ou diretas). Padrão.",
+            "API da Anthropic (chave própria). Ações sempre diretas, sem chat.",
+            "API da OpenAI (chave própria). Ações sempre diretas, sem chat.",
+            "Gemini API pela rota compatível com OpenAI (chave própria). Ações sempre diretas.",
+            "API do DeepSeek (chave própria). Ações sempre diretas.",
+            "Modelo local via Ollama (sem chave; o código não sai da máquina). Ações sempre diretas.",
+            "Outro serviço compatível com OpenAI/Anthropic (OpenRouter, LM Studio, Azure…), configurado em codelensAi.providers.custom."
+          ],
+          "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens AI: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor."
+        },
+        "codelensAi.providers": {
+          "type": "object",
+          "scope": "application",
+          "default": {},
+          "description": "Modelo e endereço de cada provedor por API. Só vale nas configurações de usuário (um projeto não pode redirecionar a sua chave). Use o comando \"CodeLens AI: Escolher modelo\" para preencher o modelo a partir da lista do provedor.",
+          "properties": {
+            "anthropic": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "openai": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "gemini": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "deepseek": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "ollama": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "custom": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Ex.: https://openrouter.ai/api/v1. Só HTTPS (ou HTTP em localhost)."
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "openai",
+                    "anthropic"
+                  ],
+                  "default": "openai"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "examples": [
+            {
+              "deepseek": {
+                "model": "NOME-DO-MODELO"
+              }
+            },
+            {
+              "ollama": {
+                "model": "NOME-DO-MODELO-BAIXADO"
+              }
+            },
+            {
+              "custom": {
+                "baseUrl": "https://openrouter.ai/api/v1",
+                "protocol": "openai",
+                "model": "NOME-DO-MODELO"
+              }
+            }
+          ]
+        },
+        "codelensAi.maxTokens": {
+          "type": "number",
+          "default": 4096,
+          "minimum": 256,
+          "description": "Limite de tokens da resposta (provedor Anthropic e compatíveis com o protocolo dela). Nos compatíveis com OpenAI vale o limite do próprio provedor. Se a resposta for cortada, nada é aplicado."
+        },
+        "codelensAi.timeoutSeconds": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Tempo limite por chamada, em segundos. 0 = automático (120 s; 300 s no Ollama)."
+        },
+        "codelensAi.explanationTarget": {
+          "type": "string",
+          "enum": [
+            "output",
+            "markdown",
+            "off"
+          ],
+          "default": "output",
+          "enumDescriptions": [
+            "Painel Output › \"CodeLens AI · Explicações\" (padrão, com histórico).",
+            "Markdown renderizado ao lado (reaproveita a mesma aba).",
+            "Sem explicação (também gasta menos tokens)."
+          ],
+          "description": "Onde mostrar a explicação do que mudou quando não há chat (provedores por API)."
+        },
+        "codelensAi.explanationAutoOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Abre a explicação automaticamente. Desligado: aparece um aviso com o botão \"Ver explicação\"."
+        },
+        "codelensAi.actionOverrides": {
+          "type": "object",
+          "default": {},
+          "description": "Troca o provedor e/ou o modelo de uma ação pelo id (refactor, harden, clean, doc, test, explain, review, optimize, security, modernize, split, custom), sem copiar a lista de ações. Em ações via chat do Copilot o modelo é o do chat; informar \"provider\" de outro serviço faz a ação rodar direto por API.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "copilot",
+                  "anthropic",
+                  "openai",
+                  "gemini",
+                  "deepseek",
+                  "ollama",
+                  "custom"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Nome do modelo (use \"CodeLens AI: Escolher modelo\" para ver os nomes disponíveis)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "examples": [
+            {
+              "doc": {
+                "provider": "deepseek",
+                "model": "NOME-DO-MODELO"
+              },
+              "refactor": {
+                "provider": "anthropic",
+                "model": "NOME-DO-MODELO"
+              }
+            }
+          ]
         }
       }
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node out/text.test.js && node out/providers.test.js",
     "package": "vsce package"
   },
   "devDependencies": {
@@ -329,13 +584,37 @@
     "theme": "dark"
   },
   "keywords": [
-    "codelens",
     "ai",
-    "copilot",
-    "refactor",
+    "anthropic",
     "clean code",
+    "code review",
+    "codelens",
+    "copilot",
+    "deepseek",
     "docstring",
-    "unit tests",
-    "code review"
-  ]
+    "gemini",
+    "ollama",
+    "openai",
+    "refactor",
+    "unit tests"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Em workspaces não confiáveis, provedor e ações não podem ser definidos pelo projeto.",
+      "restrictedConfigurations": [
+        "codelensAi.provider",
+        "codelensAi.actions",
+        "codelensAi.actionOverrides"
+      ]
+    }
+  },
+  "author": {
+    "name": "Heliomar P. Marques",
+    "url": "https://github.com/heliomarpm"
+  },
+  "bugs": {
+    "url": "https://github.com/heliomarpm/codelens-ai/issues"
+  },
+  "homepage": "https://github.com/heliomarpm/codelens-ai#readme"
 }

@@ -162,3 +162,16 @@ export function isTestSymbol(lines: string[], top: number, sig: number, ident: s
   }
   return false;
 }
+
+/**
+ * `const f = () => {}` / `foo: function () {}` / `foo: (x) => {}` são funções; `const To = {` é um objeto-contêiner.
+ * Vence o primeiro marcador encontrado a partir da assinatura: `=>`/`function` (função) ou `{` (objeto).
+ */
+export function isFunctionLikeDecl(lines: string[], sig: number, endLine: number): boolean {
+  for (let i = sig; i <= Math.min(endLine, sig + 6); i++) {
+    const code = (lines[i] ?? '').replace(/\/\/.*$/, '');
+    const m = /=>|\bfunction\b|\{/.exec(code);
+    if (m) return m[0] !== '{';
+  }
+  return false;
+}

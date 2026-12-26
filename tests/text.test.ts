@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
 import {
   applyLineEdit, buildDocEdit, buildReplaceEdit, declarationTop, dedent, extractCode,
-  findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine, splitAnswer, isTestSymbol,
+  findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine, splitAnswer, isTestSymbol, isFunctionLikeDecl,
 } from './text';
 
 // --- PHP: docblock com o nome do método dentro do exemplo, como no print
@@ -78,4 +78,11 @@ assert.equal(isTestSymbol(['class VendaDetailTest'], 0, 0, 'VendaDetailTest'), t
 assert.equal(isTestSymbol(['class Funcoes'], 0, 0, 'Funcoes'), false);
 assert.equal(isTestSymbol(['function contest()'], 0, 0, 'contest'), false);
 assert.equal(isTestSymbol(['    /** Docs */', '    public function run()'], 0, 1, 'run'), false);
+assert.equal(isFunctionLikeDecl(['export const To = {', '  dictionary<T>(j: T) {', '    return j;', '  },', '};'], 0, 4), false);
+assert.equal(isFunctionLikeDecl(['const config = {', '  a: () => 1,', '};'], 0, 2), false);
+assert.equal(isFunctionLikeDecl(['export const fn = (a: number) => {', '  return a;', '};'], 0, 2), true);
+assert.equal(isFunctionLikeDecl(['export const fn = async (', '  a: number,', '  b: number', ') => {', '  return a + b;', '};'], 0, 5), true);
+assert.equal(isFunctionLikeDecl(['  foo: (x) => {', '    return x;', '  },'], 0, 2), true);
+assert.equal(isFunctionLikeDecl(['const f = function (a) {', '  return a;', '};'], 0, 2), true);
+assert.equal(isFunctionLikeDecl(['const url = "x";'], 0, 0), false);
 console.log('text.test: OK');
