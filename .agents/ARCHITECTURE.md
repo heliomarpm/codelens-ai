@@ -4,17 +4,19 @@
 
 ## Estilo Arquitetural
 - Estilo: Modular enxuto (extensao VS Code sem framework externo).
-- Justificativa observada: toda a logica esta dividida em 4 modulos em `src/`, sendo 3 deles (`text.ts`, `providers.ts`, `commit.ts`) puramente desacoplados da API `vscode` para permitir testes unitarios diretos em Node.js.
+- Justificativa observada: a logica pura (`src/utils/text.ts`, `src/utils/prompt.ts`, `src/utils/providers.ts`, `src/commands/commit.ts`) esta isolada sem import de `vscode`; a integracao com o VS Code esta dividida por responsabilidade em `src/core/`, `src/execution/` e `src/git/`, mantendo `src/extension.ts` como entrypoint fino.
 
 ## Diagrama de Componentes
 ```mermaid
 graph TD
-    User["Desenvolvedor (VS Code / SCM)"] --> Ext["src/extension.ts (Entrypoint, CodeLens, Chat @codelens)"]
-    Ext --> Text["src/text.ts (Docblocks, indentacao, simbolos)"]
-    Ext --> Commit["src/commit.ts (Prompt, parse JSON, render Conventional Commits)"]
-    Ext --> Prov["src/providers.ts (Adaptadores OpenAI/Anthropic/Ollama)"]
-    Prov --> API["APIs Externas (Anthropic, OpenAI, Gemini, DeepSeek, Ollama, Custom)"]
-    Ext --> Copilot["GitHub Copilot / VS Code Chat API (opcional)"]
+    User["Desenvolvedor (VS Code / SCM)"] --> Ext["src/extension.ts (Entrypoint e wiring de comandos)"]
+    Ext --> Core["src/core/ (config, runtime, types, provider)"]
+    Ext --> Exec["src/execution/ (copilot, providers-ui, editor, explanation)"]
+    Ext --> Git["src/git/ (client, commit-service, commit-plan)"]
+    Exec --> Utils["src/utils/ (prompt, providers, text)"]
+    Git --> Cmd["src/commands/commit.ts"]
+    Utils --> API["APIs Externas (Anthropic, OpenAI, Gemini, DeepSeek, Ollama, Custom)"]
+    Exec --> Copilot["GitHub Copilot / VS Code Chat API (opcional)"]
 ```
 
 ## Fluxo Principal de Execucao
@@ -29,10 +31,14 @@ graph TD
 
 | Modulo | Responsabilidade | Dependencias Diretas |
 | :--- | :--- | :--- |
-| `src/extension.ts` | Entrypoint da extensao, registro de comandos, CodeLens, chat participant `@codelens`, `SecretStorage` e integracao com SCM | `vscode`, `src/text.ts`, `src/providers.ts`, `src/commit.ts` |
-| `src/providers.ts` | Presets, validacao de `baseUrl` HTTPS/localhost, construcao/parse de requisicoes OpenAI e Anthropic, listagem de modelos e mapeamento de erros HTTP | nenhuma interna (usa `fetch` injetavel) |
-| `src/commit.ts` | Prompt de commit, condensacao de diff, parse e normalizacao de JSON, renderizacao Conventional Commits com emoji e deteccao de breaking change | nenhuma interna |
-| `src/text.ts` | Indentacao, dedent, extracao de blocos de codigo, deteccao de docblocks/docstrings e heuristica de simbolos de teste | nenhuma interna |
+| `src/extension.ts` | Entrypoint fino: `activate`, `deactivate`, `dispatch`, `run`, `more`, `pick`, `selectModel` e registro de comandos | `vscode`, `core/*`, `execution/*`, `git/*`, `utils/*` |
+| `src/core/` | `config.ts` (leitura `codelensAi.*`, overrides, timeout e migracao), `runtime.ts` (canais, `SecretStorage`, `log`, `lmAvailable`), `types.ts` e `provider.ts` (`CodeLensAiProvider`) | `vscode`, `utils/*` |
+| `src/execution/` | `copilot.ts` (chat `@codelens` e modelos Copilot), `providers-ui.ts` (UI de provedores, `SecretStorage` e `executeApiGeneration`), `editor.ts` (`prepare`, `deliver`, `applyEdit`) e `explanation.ts` | `vscode`, `core/*`, `utils/*` |
+| `src/git/` | `client.ts` (API Git e `gitExec`), `commit-service.ts` (`runCommitTask`, retry, instrucoes, emoji) e `commit-plan.ts` (divisao em commits e `PlanLensProvider`) | `vscode`, `core/*`, `execution/*`, `commands/commit.ts` |
+| `src/commands/commit.ts` | Prompt de commit, condensacao de diff, parse e normalizacao de JSON, renderizacao Conventional Commits com emoji e deteccao de breaking change | nenhuma interna |
+| `src/utils/providers.ts` | Presets, validacao de `baseUrl` HTTPS/localhost, construcao/parse de requisicoes OpenAI e Anthropic, listagem de modelos e mapeamento de erros HTTP | nenhuma interna (usa `fetch` injetavel) |
+| `src/utils/text.ts` | Indentacao, dedent, extracao de blocos de codigo, deteccao de docblocks/docstrings e heuristica de simbolos de teste | nenhuma interna |
+| `src/utils/prompt.ts` | `splitLines`, `renderPromptTemplate`, `formatHint`, `resolveActionVia` e `isQuotaError` | nenhuma interna |
 
 ## Pontos de Extensao
 - Novas acoes CodeLens podem ser adicionadas em `codelensAi.actions` no `settings.json` ou nos defaults de `package.json`.

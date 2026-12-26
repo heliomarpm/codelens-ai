@@ -36,10 +36,11 @@
   - **Referencia:** [src/commands/commit.ts](../src/commands/commit.ts#L227), [tests/commit.test.ts](../tests/commit.test.ts)
   - **Evidencia:** convertido para alternância em `src/commands/commit.ts`, adicionados testes de caracterização em `tests/commit.test.ts`, `biome check src tests` com 0 erros e `npm run test` com 8/8 arquivos (32 testes) verdes.
 
-- [ ] **Atualizar documentacao arquitetural para refletir a nova estrutura de modulos**
+- [x] **Atualizar documentacao arquitetural para refletir a nova estrutura de modulos**
   - **Origem:** `refactor`
   - **Motivo:** `ARCHITECTURE.md` e `CONTEXT.md` ainda referenciam os caminhos antigos (`src/commit.ts`, `src/providers.ts`, `src/text.ts`) e descrevem `src/extension.ts` como monolitico.
   - **Referencia:** [ARCHITECTURE.md](./ARCHITECTURE.md), [CONTEXT.md](./CONTEXT.md), [src/extension.ts](../src/extension.ts)
+  - **Evidencia:** diagrama, tabela de módulos, topologia, scripts e stack (Vitest/Biome) atualizados em `ARCHITECTURE.md` e `CONTEXT.md`.
 
 ## P3 — Baixa / Confirmacao
 
