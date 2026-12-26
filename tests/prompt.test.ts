@@ -1,11 +1,10 @@
-import * as assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { formatHint, isQuotaError, renderPromptTemplate, resolveActionVia, splitLines } from "../src/utils/prompt";
 
 describe("prompt", () => {
 	it("splitLines normaliza LF e CRLF", () => {
-		assert.deepEqual(splitLines("a\nb\nc"), ["a", "b", "c"]);
-		assert.deepEqual(splitLines("a\r\nb\r\nc"), ["a", "b", "c"]);
+		expect(splitLines("a\nb\nc")).toEqual(["a", "b", "c"]);
+		expect(splitLines("a\r\nb\r\nc")).toEqual(["a", "b", "c"]);
 	});
 
 	it("renderPromptTemplate interpola variáveis conhecidas e remove desconhecidas", () => {
@@ -16,39 +15,38 @@ describe("prompt", () => {
 			name: "fn",
 			input: "simplificar",
 		});
-		assert.equal(out, "typescript|fn|src/a.ts|simplificar|\nconst x = 1;");
+		expect(out).toBe("typescript|fn|src/a.ts|simplificar|\nconst x = 1;");
 	});
 
 	it("renderPromptTemplate trata input omitido como vazio", () => {
-		assert.equal(
+		expect(
 			renderPromptTemplate("[{{input}}]", {
 				code: "",
 				language: "ts",
 				file: "a.ts",
 				name: "a",
-			}),
-			"[]"
-		);
+			})
+		).toBe("[]");
 	});
 
 	it("formatHint adapta o texto conforme withExplanation", () => {
-		assert.ok(formatHint("replace", true).includes("explicação curta em português"));
-		assert.ok(formatHint("doc", false).includes("SOMENTE com um único bloco de código"));
-		assert.ok(formatHint("newFile", false).includes("o arquivo de testes completo"));
+		expect(formatHint("replace", true)).toContain("explicação curta em português");
+		expect(formatHint("doc", false)).toContain("SOMENTE com um único bloco de código");
+		expect(formatHint("newFile", false)).toContain("o arquivo de testes completo");
 	});
 
 	it("resolveActionVia respeita via explícito e aplica padrão por type", () => {
-		assert.equal(resolveActionVia({ via: "direct", type: "replace" }), "direct");
-		assert.equal(resolveActionVia({ via: "chat", type: "doc" }), "chat");
-		assert.equal(resolveActionVia({ type: "doc" }), "direct");
-		assert.equal(resolveActionVia({ type: "newFile" }), "direct");
-		assert.equal(resolveActionVia({ type: "replace" }), "chat");
-		assert.equal(resolveActionVia({}), "chat");
+		expect(resolveActionVia({ via: "direct", type: "replace" })).toBe("direct");
+		expect(resolveActionVia({ via: "chat", type: "doc" })).toBe("chat");
+		expect(resolveActionVia({ type: "doc" })).toBe("direct");
+		expect(resolveActionVia({ type: "newFile" })).toBe("direct");
+		expect(resolveActionVia({ type: "replace" })).toBe("chat");
+		expect(resolveActionVia({})).toBe("chat");
 	});
 
 	it("isQuotaError identifica mensagens de cota e limite", () => {
-		assert.equal(isQuotaError("quota exceeded"), true);
-		assert.equal(isQuotaError("credit limit reached"), true);
-		assert.equal(isQuotaError("network failure"), false);
+		expect(isQuotaError("quota exceeded")).toBe(true);
+		expect(isQuotaError("credit limit reached")).toBe(true);
+		expect(isQuotaError("network failure")).toBe(false);
 	});
 });

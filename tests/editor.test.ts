@@ -1,5 +1,4 @@
-import * as assert from "node:assert/strict";
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const configValues = new Map<string, unknown>();
 const appliedEdits: Array<{ uri: string; range: { start: { line: number; character: number }; end: { line: number; character: number } }; text: string }> = [];
@@ -127,21 +126,20 @@ describe("execution/editor", () => {
 			at: Date.now(),
 		};
 
-		const chatPrep = await prepare(job);
-		assert.equal(chatPrep, undefined);
+		expect(await prepare(job)).toBeUndefined();
 
 		const apiPrep = await prepare(job, { api: true });
-		assert.ok(apiPrep);
-		assert.equal(apiPrep.type, "newFile");
-		assert.ok(apiPrep.basePrompt.startsWith("API typescript src/sample.ts greet borda\n"));
-		assert.ok(apiPrep.basePrompt.includes("function greet()"));
+		expect(apiPrep).toBeDefined();
+		expect(apiPrep?.type).toBe("newFile");
+		expect(apiPrep?.basePrompt.startsWith("API typescript src/sample.ts greet borda\n")).toBe(true);
+		expect(apiPrep?.basePrompt).toContain("function greet()");
 	});
 
 	it("applyEdit respeita CRLF e inserção pura", async () => {
 		const doc = setDoc(["a", "b"], { eol: vscode.EndOfLine.CRLF });
 		await applyEdit(doc, { start: 1, end: 0, text: "x\ny" });
-		assert.equal(appliedEdits.length, 1);
-		assert.equal(appliedEdits[0].text, "x\r\ny\r\n");
+		expect(appliedEdits).toHaveLength(1);
+		expect(appliedEdits[0].text).toBe("x\r\ny\r\n");
 	});
 
 	it("deliver abre novo documento para newFile", async () => {
@@ -162,9 +160,8 @@ describe("execution/editor", () => {
 			basePrompt: "",
 			type: "newFile",
 		};
-		const outcome = await deliver(prepared, "it('works', () => {});");
-		assert.equal(outcome, "opened");
-		assert.equal(openedDocs[0].content, "it('works', () => {});");
+		expect(await deliver(prepared, "it('works', () => {});")).toBe("opened");
+		expect(openedDocs[0].content).toBe("it('works', () => {});");
 	});
 
 	it("deliver bloqueia aplicação quando versão do documento mudou", async () => {
@@ -185,10 +182,9 @@ describe("execution/editor", () => {
 			basePrompt: "",
 			type: "replace",
 		};
-		const outcome = await deliver(prepared, "function f() { return 2; }");
-		assert.equal(outcome, "stale");
-		assert.equal(appliedEdits.length, 0);
-		assert.equal(warnings.length, 1);
+		expect(await deliver(prepared, "function f() { return 2; }")).toBe("stale");
+		expect(appliedEdits).toHaveLength(0);
+		expect(warnings).toHaveLength(1);
 	});
 
 	it("deliver suporta modo diff com descarte", async () => {
@@ -211,9 +207,8 @@ describe("execution/editor", () => {
 			basePrompt: "",
 			type: "replace",
 		};
-		const outcome = await deliver(prepared, "function f() { return 2; }");
-		assert.equal(outcome, "discarded");
-		assert.equal(appliedEdits.length, 0);
-		assert.equal(new ProposalProvider().provideTextDocumentContent(vscode.Uri.from({ scheme: "codelens-ai", path: "/none" })), "");
+		expect(await deliver(prepared, "function f() { return 2; }")).toBe("discarded");
+		expect(appliedEdits).toHaveLength(0);
+		expect(new ProposalProvider().provideTextDocumentContent(vscode.Uri.from({ scheme: "codelens-ai", path: "/none" }))).toBe("");
 	});
 });

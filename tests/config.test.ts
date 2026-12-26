@@ -1,5 +1,4 @@
-import * as assert from "node:assert/strict";
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const configStore = new Map<string, Record<string, unknown>>();
 const inspectStore = new Map<string, { globalValue?: unknown }>();
@@ -34,8 +33,8 @@ describe("core/config", () => {
 	});
 
 	it("secretKey gera chave namespaced por provedor", () => {
-		assert.equal(secretKey("openai"), "codelensAi.apiKey.openai");
-		assert.equal(secretKey("anthropic"), "codelensAi.apiKey.anthropic");
+		expect(secretKey("openai")).toBe("codelensAi.apiKey.openai");
+		expect(secretKey("anthropic")).toBe("codelensAi.apiKey.anthropic");
 	});
 
 	it("activeActions filtra desabilitadas e aplica actionOverrides", () => {
@@ -51,18 +50,18 @@ describe("core/config", () => {
 		});
 
 		const actions = activeActions();
-		assert.equal(actions.length, 2);
-		assert.equal(actions[0].provider, "anthropic");
-		assert.equal(actions[0].model, "claude-x");
-		assert.equal(actions[1].id, "doc");
+		expect(actions).toHaveLength(2);
+		expect(actions[0].provider).toBe("anthropic");
+		expect(actions[0].model).toBe("claude-x");
+		expect(actions[1].id).toBe("doc");
 	});
 
 	it("currentProvider e effectiveChoice retornam copilot para valores inválidos", () => {
 		configStore.set("codelensAi", { provider: "invalido" });
-		assert.equal(currentProvider(), "copilot");
-		assert.equal(effectiveChoice("deepseek"), "deepseek");
-		assert.equal(effectiveChoice("desconhecido"), "copilot");
-		assert.equal(currentProvider({ id: "a", title: "A", prompt: "", provider: "ollama" }), "ollama");
+		expect(currentProvider()).toBe("copilot");
+		expect(effectiveChoice("deepseek")).toBe("deepseek");
+		expect(effectiveChoice("desconhecido")).toBe("copilot");
+		expect(currentProvider({ id: "a", title: "A", prompt: "", provider: "ollama" })).toBe("ollama");
 	});
 
 	it("resolveTarget respeita protocolo customizado e defaults do preset", () => {
@@ -72,18 +71,18 @@ describe("core/config", () => {
 			},
 		});
 		const target = resolveTarget("custom");
-		assert.equal(target.protocol, "anthropic");
-		assert.equal(target.baseUrl, "https://router.example/v1");
-		assert.equal(target.model, "m-custom");
-		assert.equal(resolveTarget("custom", "override-m").model, "override-m");
-		assert.equal(resolveTarget("ollama").needsKey, false);
+		expect(target.protocol).toBe("anthropic");
+		expect(target.baseUrl).toBe("https://router.example/v1");
+		expect(target.model).toBe("m-custom");
+		expect(resolveTarget("custom", "override-m").model).toBe("override-m");
+		expect(resolveTarget("ollama").needsKey).toBe(false);
 	});
 
 	it("timeoutFor aplica default por provedor ou valor configurado", () => {
-		assert.equal(timeoutFor("ollama"), 300_000);
-		assert.equal(timeoutFor("openai"), 120_000);
+		expect(timeoutFor("ollama")).toBe(300_000);
+		expect(timeoutFor("openai")).toBe(120_000);
 		configStore.set("codelensAi", { timeoutSeconds: 45 });
-		assert.equal(timeoutFor("openai"), 45_000);
+		expect(timeoutFor("openai")).toBe(45_000);
 	});
 
 	it("migrateOldSettings copia chaves de cleanLens sem sobrescrever existentes e ignora applyMode=chat", async () => {
@@ -103,9 +102,9 @@ describe("core/config", () => {
 		} as unknown as Parameters<typeof migrateOldSettings>[0];
 
 		await migrateOldSettings(context);
-		assert.equal(updatedCalls.length, 1);
-		assert.equal(updatedCalls[0].key, "minLines");
-		assert.equal(updatedCalls[0].value, 5);
-		assert.equal(state.get("migratedFromCleanLens"), true);
+		expect(updatedCalls).toHaveLength(1);
+		expect(updatedCalls[0].key).toBe("minLines");
+		expect(updatedCalls[0].value).toBe(5);
+		expect(state.get("migratedFromCleanLens")).toBe(true);
 	});
 });

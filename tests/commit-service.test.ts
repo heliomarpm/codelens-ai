@@ -1,5 +1,4 @@
-import * as assert from "node:assert/strict";
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const configValues = new Map<string, unknown>();
 const inspectValues = new Map<string, { globalValue?: unknown; workspaceValue?: unknown; workspaceFolderValue?: unknown }>();
@@ -86,19 +85,19 @@ describe("git/commit-service", () => {
 	it("resolveEmoji respeita on, off, legado useEmoji e auto", () => {
 		configValues.set("commit.emoji", "on");
 		configValues.set("commit.emojiPosition", "beforeType");
-		assert.deepEqual(resolveEmoji([]), { useEmoji: true, emojiPosition: "beforeType" });
+		expect(resolveEmoji([])).toEqual({ useEmoji: true, emojiPosition: "beforeType" });
 
 		configValues.set("commit.emoji", "off");
-		assert.deepEqual(resolveEmoji(["✨ feat: a", "🐛 fix: b", "🔧 chore: c"]), { useEmoji: false, emojiPosition: "beforeType" });
+		expect(resolveEmoji(["✨ feat: a", "🐛 fix: b", "🔧 chore: c"])).toEqual({ useEmoji: false, emojiPosition: "beforeType" });
 
 		configValues.clear();
 		inspectValues.set("commit.useEmoji", { globalValue: false });
 		configValues.set("commit.useEmoji", false);
-		assert.deepEqual(resolveEmoji(["✨ feat: a", "🐛 fix: b", "🔧 chore: c"]), { useEmoji: false, emojiPosition: "afterColon" });
+		expect(resolveEmoji(["✨ feat: a", "🐛 fix: b", "🔧 chore: c"])).toEqual({ useEmoji: false, emojiPosition: "afterColon" });
 
 		configValues.clear();
 		inspectValues.clear();
-		assert.deepEqual(resolveEmoji(["✨ feat: a", "🐛 fix: b", "🔧 chore: c"]), { useEmoji: true, emojiPosition: "beforeType" });
+		expect(resolveEmoji(["✨ feat: a", "🐛 fix: b", "🔧 chore: c"])).toEqual({ useEmoji: true, emojiPosition: "beforeType" });
 	});
 
 	it("loadCommitInstructions combina inline e arquivo apenas em workspaces confiáveis", async () => {
@@ -106,30 +105,27 @@ describe("git/commit-service", () => {
 		configValues.set("commit.instructionsFile", ".codelens-ai/commit.md");
 		fileContent = "Regra do arquivo";
 
-		assert.equal(await loadCommitInstructions(repo), "Regra inline\n\nRegra do arquivo");
+		expect(await loadCommitInstructions(repo)).toBe("Regra inline\n\nRegra do arquivo");
 
 		workspaceTrusted = false;
-		assert.equal(await loadCommitInstructions(repo), "Regra inline");
+		expect(await loadCommitInstructions(repo)).toBe("Regra inline");
 
 		workspaceTrusted = true;
 		configValues.set("commit.instructionsFile", "../segredo.md");
-		assert.equal(await loadCommitInstructions(repo), "Regra inline");
+		expect(await loadCommitInstructions(repo)).toBe("Regra inline");
 	});
 
 	it("withCommitBusy impede execução concorrente e cancelCommit cancela o token ativo", async () => {
 		let cancelledDuringRun = false;
 		await withCommitBusy(async (token) => {
 			const concurrent = await withCommitBusy(async () => "segundo");
-			assert.equal(concurrent, undefined);
+			expect(concurrent).toBeUndefined();
 			cancelCommit();
 			cancelledDuringRun = token.isCancellationRequested;
 		});
 
-		assert.equal(cancelledDuringRun, true);
-		assert.equal(infoMessages.length, 1);
-		assert.deepEqual(
-			commandsExecuted.filter((c) => c.cmd === "setContext").map((c) => c.args[1]),
-			[true, false]
-		);
+		expect(cancelledDuringRun).toBe(true);
+		expect(infoMessages).toHaveLength(1);
+		expect(commandsExecuted.filter((c) => c.cmd === "setContext").map((c) => c.args[1])).toEqual([true, false]);
 	});
 });

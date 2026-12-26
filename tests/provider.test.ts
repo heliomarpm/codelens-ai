@@ -1,5 +1,4 @@
-import * as assert from "node:assert/strict";
-import { beforeEach, describe, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const configValues = new Map<string, unknown>();
 let mockedSymbols: unknown[] | undefined = [];
@@ -98,10 +97,10 @@ describe("core/provider", () => {
 	it("retorna vazio quando desabilitado ou linguagem não configurada", async () => {
 		const provider = new CodeLensAiProvider();
 		configValues.set("enabled", false);
-		assert.deepEqual(await provider.provideCodeLenses(makeDoc("typescript", ["a", "b", "c"]), token), []);
+		expect(await provider.provideCodeLenses(makeDoc("typescript", ["a", "b", "c"]), token)).toEqual([]);
 
 		configValues.set("enabled", true);
-		assert.deepEqual(await provider.provideCodeLenses(makeDoc("ruby", ["a", "b", "c"]), token), []);
+		expect(await provider.provideCodeLenses(makeDoc("ruby", ["a", "b", "c"]), token)).toEqual([]);
 	});
 
 	it("gera lenses para função arrow, agrupa more e deduplica símbolos", async () => {
@@ -117,8 +116,7 @@ describe("core/provider", () => {
 
 		const provider = new CodeLensAiProvider();
 		const lenses = await provider.provideCodeLenses(makeDoc("typescript", lines), token);
-		const titles = lenses.map((l) => l.command?.title);
-		assert.deepEqual(titles, ["Refatorar", "Testes", "Mais…"]);
+		expect(lenses.map((l) => l.command?.title)).toEqual(["Refatorar", "Testes", "Mais…"]);
 	});
 
 	it("esconde ações com hideInTests em arquivos de teste", async () => {
@@ -136,8 +134,7 @@ describe("core/provider", () => {
 
 		const provider = new CodeLensAiProvider();
 		const lenses = await provider.provideCodeLenses(makeDoc("typescript", lines), token);
-		const titles = lenses.map((l) => l.command?.title);
-		assert.deepEqual(titles, ["Refatorar", "Mais…"]);
+		expect(lenses.map((l) => l.command?.title)).toEqual(["Refatorar", "Mais…"]);
 	});
 
 	it("ignora símbolos com menos linhas que minLines", async () => {
@@ -154,6 +151,6 @@ describe("core/provider", () => {
 
 		const provider = new CodeLensAiProvider();
 		const lenses = await provider.provideCodeLenses(makeDoc("typescript", lines), token);
-		assert.equal(lenses.length, 0);
+		expect(lenses).toHaveLength(0);
 	});
 });
