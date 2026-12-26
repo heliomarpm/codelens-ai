@@ -64,8 +64,8 @@
         "title": "CodeLens AI: Gerar mensagem de commit",
         "enablement": "scmProviderRootUri not in codelensAi.generatingMessage",
         "icon": {
-          "light": "./assets/icon-light.svg",
-          "dark": "./assets/icon-dark.svg"
+          "light": "./assets/icon-dark.png",
+          "dark": "./assets/icon-light.png"
         }
       },
       {
