@@ -63,6 +63,9 @@ describe("commit", () => {
 		expect(wrapText("curto")).toBe("curto");
 
 		expect(stripEmoji("ok 🚀 ✅ pronto")).toBe("ok pronto");
+		expect(stripEmoji("♻️ refactor ⚡️ perf")).toBe("refactor perf");
+		expect(stripEmoji("dev 👨‍💻 release 🇧🇷 1️⃣")).toBe("dev release 1");
+		expect(stripEmoji("texto limpo sem emoji")).toBe("texto limpo sem emoji");
 		expect(fallbackMessage("```\nfeat: ✨ x\n```", false)).toBe("feat: x");
 		expect(fallbackMessage("feat: ✨ x", true)).toBe("feat: ✨ x");
 	});

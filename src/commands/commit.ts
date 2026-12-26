@@ -224,7 +224,7 @@ export function buildPlanPrompt(i: PlanPromptInput): string {
 
 // ───────────── Resposta → mensagem ─────────────
 
-const EMOJI_RE = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u{FE0F}\u{200D}\u{20E3}]/gu;
+const EMOJI_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}/gu;
 
 export function stripEmoji(text: string): string {
 	return text
