@@ -287,6 +287,6 @@ Sinta-se à vontade para usar, personalizar e estender esses recursos em seus pr
 [url-npm]: https://www.npmjs.com/package/@heliomarpm/codelens-ai
 [url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/codelens-ai.svg
 
-[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/codelens-ai/dev/typescript
+[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/codelens-ai/dev/@types/vscode
 [url-license]: https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE
 [url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg
