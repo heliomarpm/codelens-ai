@@ -239,8 +239,13 @@ const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim
 const FOOTER_RE = /^(?:[A-Za-z][A-Za-z-]*|BREAKING[ -]CHANGE)(?::\s|\s#)\S/;
 const KNOWN_FOOTER_RE = /^(?:Refs?|Closes?|Fix(?:es)?|Resolves?|Related|See|Co-authored-by|Signed-off-by|Reviewed-by|Acked-by)(?::\s|\s#)\S/i;
 
-function normalizeCommitData(j: any): CommitData | undefined {
-	const subject = str(j?.subject);
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeCommitData(j: unknown): CommitData | undefined {
+	if (!isRecord(j)) return undefined;
+	const subject = str(j.subject);
 	if (!subject) return undefined;
 	const rawType = (str(j.type) ?? "").toLowerCase();
 	const type = (COMMIT_TYPES as readonly string[]).includes(rawType) ? (rawType as CommitType) : "chore";
@@ -250,9 +255,7 @@ function normalizeCommitData(j: any): CommitData | undefined {
 		.replace(/[^a-z0-9._/-]/g, "")
 		.replace(/^-+|-+$/g, "");
 	const breaking = j.breaking === true || j.breaking === "true";
-	const footers: string[] = (Array.isArray(j.footers) ? (j.footers as unknown[]) : [])
-		.map(str)
-		.filter((f: string | undefined): f is string => !!f && FOOTER_RE.test(f) && !/^BREAKING[ -]CHANGE/i.test(f));
+	const footers: string[] = (Array.isArray(j.footers) ? j.footers : []).map(str).filter((f): f is string => !!f && FOOTER_RE.test(f) && !/^BREAKING[ -]CHANGE/i.test(f));
 	return {
 		type,
 		scope: scope || undefined,
@@ -265,12 +268,13 @@ function normalizeCommitData(j: any): CommitData | undefined {
 	};
 }
 
-function extractJsonObject(response: string): any | undefined {
+function extractJsonObject(response: string): Record<string, unknown> | undefined {
 	const a = response.indexOf("{");
 	const b = response.lastIndexOf("}");
 	if (a < 0 || b <= a) return undefined;
 	try {
-		return JSON.parse(response.slice(a, b + 1));
+		const parsed: unknown = JSON.parse(response.slice(a, b + 1));
+		return isRecord(parsed) ? parsed : undefined;
 	} catch {
 		return undefined;
 	}
@@ -428,6 +432,7 @@ export function parsePlanJson(response: string, changed: string[]): ParsedPlan |
 	const unknown: string[] = [];
 	const commits: PlanCommit[] = [];
 	for (const raw of j.commits) {
+		if (!isRecord(raw)) continue;
 		const data = normalizeCommitData(raw);
 		if (!data || !Array.isArray(raw.files)) continue;
 		const files: string[] = [];

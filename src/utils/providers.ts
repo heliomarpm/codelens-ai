@@ -55,7 +55,7 @@ export interface FetchResponse {
 }
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<FetchResponse>;
 
-const defaultFetch: FetchLike = (url, init) => (globalThis as any).fetch(url, init);
+const defaultFetch: FetchLike = (url, init) => (globalThis as { fetch: FetchLike }).fetch(url, init);
 
 export interface RequestOptions {
 	signal?: AbortSignal;
@@ -86,7 +86,7 @@ function headersFor(t: ProviderTarget): Record<string, string> {
 		h["anthropic-version"] = ANTHROPIC_VERSION;
 		if (t.apiKey) h["x-api-key"] = t.apiKey;
 	} else if (t.apiKey) {
-		h["authorization"] = `Bearer ${t.apiKey}`;
+		h.authorization = `Bearer ${t.apiKey}`;
 	}
 	return h;
 }
@@ -111,19 +111,32 @@ export function buildRequest(call: ProviderCall, prompt: string) {
 	};
 }
 
-export function parseResponse(protocol: Protocol, data: any): { text: string; truncated: boolean } {
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getErrorCode(err: unknown): string {
+	if (!isRecord(err)) return "";
+	if (isRecord(err.cause) && typeof err.cause.code === "string") return err.cause.code;
+	return typeof err.code === "string" ? err.code : "";
+}
+
+export function parseResponse(protocol: Protocol, data: unknown): { text: string; truncated: boolean } {
+	const root = isRecord(data) ? data : {};
 	if (protocol === "anthropic") {
-		const blocks: any[] = Array.isArray(data?.content) ? data.content : [];
+		const blocks = Array.isArray(root.content) ? root.content : [];
 		const text = blocks
-			.filter((b) => b?.type === "text")
-			.map((b) => b.text ?? "")
+			.filter((b): b is Record<string, unknown> => isRecord(b) && b.type === "text")
+			.map((b) => (typeof b.text === "string" ? b.text : ""))
 			.join("");
-		return { text, truncated: data?.stop_reason === "max_tokens" };
+		return { text, truncated: root.stop_reason === "max_tokens" };
 	}
-	const choice = data?.choices?.[0];
-	const c = choice?.message?.content;
-	const text = typeof c === "string" ? c : Array.isArray(c) ? c.map((p: any) => p?.text ?? "").join("") : "";
-	return { text, truncated: choice?.finish_reason === "length" };
+	const choices = Array.isArray(root.choices) ? root.choices : [];
+	const choice = isRecord(choices[0]) ? choices[0] : {};
+	const message = isRecord(choice.message) ? choice.message : {};
+	const c = message.content;
+	const text = typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => (isRecord(p) && typeof p.text === "string" ? p.text : "")).join("") : "";
+	return { text, truncated: choice.finish_reason === "length" };
 }
 
 function extractMessage(body: string): string {
@@ -176,7 +189,7 @@ async function request(url: string, init: { method: string; headers: Record<stri
 				return baseUrl;
 			}
 		})();
-		const cause = (e as any)?.cause?.code ?? (e as any)?.code ?? "";
+		const cause = getErrorCode(e);
 		const hint = cause === "ECONNREFUSED" ? " O serviço está em execução (ex.: Ollama)?" : "";
 		throw new ProviderError(`Não consegui conectar a ${host}.${hint}`, "network");
 	} finally {
@@ -210,15 +223,16 @@ export async function listModels(target: ProviderTarget, opts: RequestOptions = 
 	assertSafeBaseUrl(target.baseUrl);
 	const url = target.protocol === "anthropic" ? joinUrl(target.baseUrl, "/v1/models?limit=100") : joinUrl(target.baseUrl, "/models");
 	const raw = await request(url, { method: "GET", headers: headersFor(target) }, target.baseUrl, opts);
-	let data: any;
+	let data: unknown;
 	try {
 		data = JSON.parse(raw);
 	} catch {
 		throw new ProviderError("A lista de modelos não é um JSON válido.", "http");
 	}
-	const items: any[] = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
+	const root = isRecord(data) ? data : {};
+	const items: unknown[] = Array.isArray(root.data) ? root.data : Array.isArray(root.models) ? root.models : [];
 	const ids = items
-		.map((m) => (typeof m === "string" ? m : (m?.id ?? m?.name)))
+		.map((m) => (typeof m === "string" ? m : isRecord(m) ? (m.id ?? m.name) : undefined))
 		.filter((x): x is string => typeof x === "string" && x.length > 0)
 		.map((x) => x.replace(/^models\//, ""));
 	return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
