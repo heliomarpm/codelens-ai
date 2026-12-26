@@ -21,6 +21,7 @@ interface LensAction {
   prompt: string;
   type?: ActionType;
   via?: Via;
+  more?: boolean;
   enabled?: boolean;
 }
 
@@ -30,6 +31,7 @@ interface Job {
   endLine: number;
   name: string;
   action: LensAction;
+  input?: string;
   at: number;
 }
 
@@ -141,13 +143,24 @@ class CodeLensAiProvider implements vscode.CodeLensProvider {
           if (s.range.end.line - sig + 1 >= minLines) {
             seen.add(key);
             const at = new vscode.Range(sig, 0, sig, 0);
-            for (const a of actions) {
+            for (const a of actions.filter(x => !x.more)) {
               lenses.push(
                 new vscode.CodeLens(at, {
                   title: a.title,
                   tooltip: `${a.title}: ${s.name}`,
                   command: 'codelensAi.run',
                   arguments: [doc.uri, sig, s.range.end.line, s.name, a.id],
+                })
+              );
+            }
+            const extra = actions.filter(x => x.more);
+            if (extra.length) {
+              lenses.push(
+                new vscode.CodeLens(at, {
+                  title: 'Mais…',
+                  tooltip: extra.map(x => x.title).join(' · '),
+                  command: 'codelensAi.more',
+                  arguments: [doc.uri, sig, s.range.end.line, s.name],
                 })
               );
             }
@@ -267,6 +280,7 @@ async function prepare(job: Job): Promise<Prepared | undefined> {
       language: doc.languageId,
       file: vscode.workspace.asRelativePath(job.uri),
       name: job.name,
+      input: job.input ?? '',
     };
     return vars[k] ?? '';
   });
@@ -451,7 +465,16 @@ async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: stri
     vscode.window.showWarningMessage(`CodeLens AI: ação "${actionId}" não encontrada.`);
     return;
   }
-  const job: Job = { uri, sigLine, endLine, name, action, at: Date.now() };
+  let input: string | undefined;
+  if (action.prompt.includes('{{input}}')) {
+    input = await vscode.window.showInputBox({
+      prompt: `${action.title}: o que você quer fazer em ${name}?`,
+      placeHolder: 'Ex.: extraia a validação para um método privado',
+      ignoreFocusOut: true,
+    });
+    if (!input?.trim()) return;
+  }
+  const job: Job = { uri, sigLine, endLine, name, action, input, at: Date.now() };
 
   if (action.type === 'chat') {
     // Ação só de conversa: envia o prompt ao chat sem aplicar nada.
@@ -463,13 +486,23 @@ async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: stri
       .replace(/\{\{code\}\}/g, code)
       .replace(/\{\{language\}\}/g, p.languageId)
       .replace(/\{\{file\}\}/g, vscode.workspace.asRelativePath(uri))
-      .replace(/\{\{name\}\}/g, name);
+      .replace(/\{\{name\}\}/g, name)
+      .replace(/\{\{input\}\}/g, input ?? '');
     await sendPlainChat(prompt);
     return;
   }
 
   if (viaOf(action) === 'chat') await runViaChat(job);
   else await runDirect(job);
+}
+
+async function more(uri: vscode.Uri, sigLine: number, endLine: number, name: string) {
+  const extra = activeActions().filter(a => a.more);
+  const choice = await vscode.window.showQuickPick(
+    extra.map(a => ({ label: a.title, id: a.id })),
+    { placeHolder: `Mais ações para ${name}` }
+  );
+  if (choice) await run(uri, sigLine, endLine, name, choice.id);
 }
 
 async function pick() {
@@ -561,6 +594,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.workspace.registerTextDocumentContentProvider('codelens-ai', new ProposalProvider()),
     vscode.chat.createChatParticipant('codelens-ai.assistant', chatHandler),
     vscode.commands.registerCommand('codelensAi.run', run),
+    vscode.commands.registerCommand('codelensAi.more', more),
     vscode.commands.registerCommand('codelensAi.pick', pick),
     vscode.commands.registerCommand('codelensAi.selectModel', selectModel),
     vscode.workspace.onDidChangeConfiguration(e => {

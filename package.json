@@ -2,7 +2,7 @@
   "name": "codelens-ai",
   "displayName": "CodeLens AI",
   "description": "CodeLens com ações de IA acima de funções e classes: Refatorar, Robustecer, Clean Code, Documentar e Testes, aplicadas direto no código.",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "publisher": "heliomarpm",
   "license": "MIT",
   "repository": {
@@ -25,6 +25,10 @@
       {
         "command": "codelensAi.run",
         "title": "CodeLens AI: Executar ação"
+      },
+      {
+        "command": "codelensAi.more",
+        "title": "CodeLens AI: Mais ações"
       },
       {
         "command": "codelensAi.pick",
@@ -178,6 +182,11 @@
               "enabled": {
                 "type": "boolean",
                 "default": true
+              },
+              "more": {
+                "type": "boolean",
+                "default": false,
+                "description": "Se verdadeiro, a ação aparece na lista do botão \"Mais…\" em vez de ficar direto na linha."
               }
             }
           },
@@ -215,6 +224,60 @@
               "title": "Testes",
               "type": "chat",
               "prompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}). Antes de escrever, procure no projeto se já existe um arquivo de testes para essa classe/arquivo: se existir, adicione os novos testes nele, seguindo o estilo existente (framework, nomenclatura, data providers/fixtures); se não existir, crie o arquivo na convenção de pastas do projeto. Cubra caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos. Ao final, execute os testes e informe o resultado.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "explain",
+              "title": "Explicar",
+              "type": "chat",
+              "more": true,
+              "prompt": "Explique `{{name}}` ({{language}}, {{file}}): o que faz, entradas e saídas, efeitos colaterais, dependências e riscos. Seja objetivo e escreva em português do Brasil.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "review",
+              "title": "Revisar",
+              "type": "chat",
+              "more": true,
+              "prompt": "Faça um code review de `{{name}}` ({{language}}): bugs prováveis, casos de borda não tratados, cheiros de código e problemas de segurança. Liste por gravidade (alta, média, baixa), cada item com o trecho afetado e a sugestão de correção. Não reescreva o método inteiro.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "optimize",
+              "title": "Otimizar",
+              "type": "replace",
+              "via": "chat",
+              "more": true,
+              "prompt": "Otimize o desempenho do código abaixo ({{language}}, `{{name}}`): reduza complexidade, alocações desnecessárias, consultas em loop (N+1) e I/O repetido. Mantenha o comportamento e a assinatura pública idênticos e só altere o que trouxer ganho real.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "security",
+              "title": "Segurança",
+              "type": "replace",
+              "via": "chat",
+              "more": true,
+              "prompt": "Corrija problemas de segurança no código abaixo ({{language}}, `{{name}}`): injeção (SQL/comando), XSS, validação e sanitização de entrada, segredos no código, deserialização e uso inseguro de dados externos, criptografia ou comparação fraca. Mantenha o comportamento legítimo e a assinatura pública.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "modernize",
+              "title": "Tipar / Modernizar",
+              "type": "replace",
+              "via": "chat",
+              "more": true,
+              "prompt": "Modernize e tipifique o código abaixo ({{language}}, `{{name}}`) com os recursos atuais da linguagem (ex.: strict types e type hints no PHP, tipos estritos no TypeScript, records, pattern matching e async no C#). Não mude o comportamento nem a assinatura pública, a menos que seja apenas adicionar tipos.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "split",
+              "title": "Dividir método",
+              "type": "replace",
+              "via": "chat",
+              "more": true,
+              "prompt": "Divida o método abaixo ({{language}}, `{{name}}`) em métodos menores e coesos, extraindo blocos com nomes reveladores. Mantenha a assinatura pública e o comportamento. Os novos métodos devem ficar junto do original, privados quando possível, no mesmo trecho retornado.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "custom",
+              "title": "Instrução livre",
+              "type": "replace",
+              "via": "chat",
+              "more": true,
+              "prompt": "Faça a seguinte alteração em `{{name}}` ({{language}}), sem mudar a assinatura pública a menos que o pedido exija:\n\n{{input}}\n\n```{{language}}\n{{code}}\n```"
             }
           ]
         }
@@ -230,5 +293,20 @@
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.95.0",
     "typescript": "^5.4.0"
-  }
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#181c34",
+    "theme": "dark"
+  },
+  "keywords": [
+    "codelens",
+    "ai",
+    "copilot",
+    "refactor",
+    "clean code",
+    "docstring",
+    "unit tests",
+    "code review"
+  ]
 }

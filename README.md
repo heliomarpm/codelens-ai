@@ -3,6 +3,11 @@
 CodeLens acima de funções, métodos e classes: **Refatorar · Robustecer · Clean Code · Documentar · Testes**.
 Tudo é aplicado direto no código. Cada ação escolhe se passa pelo chat ou não (`via`).
 
+## Ações
+Na linha: **Refatorar · Robustecer · Clean Code · Documentar · Testes · Mais…**
+Em **Mais…**: Explicar, Revisar, Otimizar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
+(abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
+
 ## Como funciona
 - **Via chat** (padrão de Refatorar, Robustecer e Clean Code): o clique abre o chat do Copilot com `@codelens` já enviado.
   Usa o **modelo selecionado no chat**, aplica a mudança no arquivo e escreve ali a explicação do que mudou.
