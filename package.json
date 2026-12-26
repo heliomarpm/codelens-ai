@@ -1,0 +1,211 @@
+{
+  "name": "clean-lens",
+  "displayName": "Clean Lens",
+  "description": "CodeLens acima de funções e classes com ações de IA: Refatorar, Robustecer, Clean Code, Documentar, Testes.",
+  "version": "0.2.0",
+  "publisher": "heliomarpm",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/heliomarpm/clean-lens"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "cleanLens.run",
+        "title": "Clean Lens: Executar ação"
+      },
+      {
+        "command": "cleanLens.pick",
+        "title": "Clean Lens: Escolher ação para o símbolo atual"
+      },
+      {
+        "command": "cleanLens.selectModel",
+        "title": "Clean Lens: Escolher modelo de IA"
+      }
+    ],
+    "configuration": {
+      "title": "Clean Lens",
+      "properties": {
+        "cleanLens.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mostra o CodeLens acima de funções e classes."
+        },
+        "cleanLens.chatCommand": {
+          "type": "string",
+          "default": "workbench.action.chat.open",
+          "description": "ID do comando que abre o chat do assistente de IA. Recebe { query: <prompt> }. Troque se usar outro assistente/IDE."
+        },
+        "cleanLens.symbolKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Class",
+              "Interface",
+              "Struct",
+              "Function",
+              "Method",
+              "Constructor"
+            ]
+          },
+          "default": [
+            "Class",
+            "Struct",
+            "Function",
+            "Method",
+            "Constructor"
+          ],
+          "description": "Tipos de símbolo que recebem CodeLens."
+        },
+        "cleanLens.languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "csharp",
+            "typescript",
+            "typescriptreact",
+            "javascript",
+            "javascriptreact",
+            "php",
+            "python",
+            "java",
+            "go",
+            "rust",
+            "vue"
+          ],
+          "description": "Linguagens com CodeLens."
+        },
+        "cleanLens.minLines": {
+          "type": "number",
+          "default": 3,
+          "description": "Ignora símbolos com menos linhas que isso (evita ruído em getters/setters)."
+        },
+        "cleanLens.actions": {
+          "type": "array",
+          "description": "Ações exibidas. Use {{code}}, {{language}}, {{file}} e {{name}} no prompt.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "prompt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "replace",
+                  "doc",
+                  "newFile",
+                  "chat"
+                ],
+                "default": "replace",
+                "enumDescriptions": [
+                  "Substitui o símbolo pelo código gerado.",
+                  "Insere/substitui o comentário de documentação acima do símbolo.",
+                  "Abre o resultado (ex.: testes) em um novo editor ao lado.",
+                  "Envia ao chat."
+                ]
+              }
+            }
+          },
+          "default": [
+            {
+              "id": "refactor",
+              "title": "Refatorar",
+              "type": "replace",
+              "prompt": "Refatore o código abaixo ({{language}}, símbolo `{{name}}` em {{file}}) para melhorar legibilidade e manutenção, mantendo o comportamento e a assinatura pública idênticos.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "harden",
+              "title": "Robustecer",
+              "type": "replace",
+              "prompt": "Torne o código abaixo ({{language}}, `{{name}}`) mais robusto: valide entradas, trate erros e casos de borda (null/vazio/limites), evite exceções silenciosas e cuide de recursos (dispose/close) e concorrência quando aplicável. Não altere a assinatura pública nem o tipo de retorno.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "clean",
+              "title": "Clean Code",
+              "type": "replace",
+              "prompt": "Aplique Clean Code ao trecho abaixo ({{language}}, `{{name}}`): nomes reveladores, funções pequenas com uma responsabilidade, remoção de duplicação e de números/strings mágicos, menos aninhamento, SOLID quando fizer sentido. Sem mudar comportamento nem assinatura pública.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "doc",
+              "title": "Documentar",
+              "type": "doc",
+              "prompt": "Gere a documentação no padrão idiomático de {{language}} (XML doc em C#, PHPDoc, TSDoc/JSDoc, docstring em Python etc.) para `{{name}}`: propósito, parâmetros, retorno, exceções e um exemplo curto se ajudar. Escreva em português do Brasil.\n\n```{{language}}\n{{code}}\n```"
+            },
+            {
+              "id": "test",
+              "title": "Testes",
+              "type": "newFile",
+              "prompt": "Crie testes unitários para `{{name}}` ({{language}}) com o framework de testes mais comum do ecossistema, cobrindo caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos.\n\n```{{language}}\n{{code}}\n```"
+            }
+          ]
+        },
+        "cleanLens.applyMode": {
+          "type": "string",
+          "enum": [
+            "apply",
+            "diff",
+            "chat"
+          ],
+          "default": "apply",
+          "enumDescriptions": [
+            "Gera e aplica direto no código (Ctrl+Z desfaz).",
+            "Mostra um diff e pergunta se aplica.",
+            "Só envia o prompt ao chat (comportamento antigo)."
+          ],
+          "description": "O que fazer com o resultado."
+        },
+        "cleanLens.modelId": {
+          "type": "string",
+          "default": "",
+          "description": "ID do modelo (use o comando \"Clean Lens: Escolher modelo de IA\"). Vazio = primeiro modelo do Copilot."
+        },
+        "cleanLens.fallbackToChat": {
+          "type": "boolean",
+          "default": true,
+          "description": "Se não houver modelo/acesso, abre o chat com o prompt."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  }
+}
