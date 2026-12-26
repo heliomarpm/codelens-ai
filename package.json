@@ -19,9 +19,6 @@
     "url": "https://github.com/heliomarpm/codelens-ai"
   },
   "license": "MIT",
-  "engines": {
-    "vscode": "^1.95.0"
-  },
   "categories": [
     "Programming Languages",
     "Other"
@@ -62,20 +59,31 @@
       {
         "command": "codelensAi.commit.generate",
         "title": "CodeLens AI: Gerar mensagem de commit",
-        "enablement": "scmProviderRootUri not in codelensAi.generatingMessage",
         "icon": {
-          "light": "./assets/icon-dark.png",
-          "dark": "./assets/icon-light.png"
+          "light": "assets/icon-dark.png",
+          "dark": "assets/icon-light.png"
         }
-      },
-      {
-        "command": "codelensAi.commit.generating",
-        "title": "CodeLens AI: Gerando mensagem de commit",
-        "icon": "$(loading~spin)"
       },
       {
         "command": "codelensAi.commit.editInstructions",
         "title": "CodeLens AI: Criar/abrir instruções de commit do projeto"
+      },
+      {
+        "command": "codelensAi.commit.cancel",
+        "title": "CodeLens AI: Gerando commit… (clique para cancelar)",
+        "icon": "$(loading~spin)"
+      },
+      {
+        "command": "codelensAi.commit.splitAll",
+        "title": "CodeLens AI: Dividir alterações pendentes em commits (revisar e criar)"
+      },
+      {
+        "command": "codelensAi.commit.applyPlan",
+        "title": "CodeLens AI: Criar os commits do plano"
+      },
+      {
+        "command": "codelensAi.commit.discardPlan",
+        "title": "CodeLens AI: Descartar o plano de commits"
       }
     ],
     "chatParticipants": [
@@ -325,7 +333,7 @@
             },
             {
               "id": "harden",
-              "title": "Robustecer",
+              "title": "Reforçar",
               "type": "replace",
               "via": "chat",
               "more": true,
@@ -608,7 +616,8 @@
         "codelensAi.commit.useEmoji": {
           "type": "boolean",
           "default": true,
-          "description": "Acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…). Este liga/desliga prevalece sobre qualquer pedido de emoji nas instruções: desligado, nenhum emoji sai na mensagem."
+          "description": "Acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…). Este liga/desliga prevalece sobre qualquer pedido de emoji nas instruções: desligado, nenhum emoji sai na mensagem.",
+          "deprecationMessage": "Substituída por codelensAi.commit.emoji (auto, on ou off). Se você já definiu este valor, ele ainda é respeitado."
         },
         "codelensAi.commit.emojiPosition": {
           "type": "string",
@@ -621,7 +630,7 @@
             "feat(core): ✨ assunto — mantém compatibilidade com commitlint e semantic-release (padrão).",
             "✨ feat(core): assunto — estilo gitmoji; ferramentas que leem o tipo no início da mensagem podem não reconhecê-lo."
           ],
-          "description": "Onde o emoji aparece."
+          "description": "Onde o emoji aparece. No modo \"auto\", sem esta configuração explícita, copia a posição usada pelo histórico."
         },
         "codelensAi.commit.body": {
           "type": "string",
@@ -674,49 +683,97 @@
           "type": "string",
           "default": "",
           "description": "Modelo só para mensagens de commit (vazio = o modelo do provedor)."
+        },
+        "codelensAi.commit.maxAttempts": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Tentativas ao gerar a mensagem de commit em falhas passageiras (rede, tempo limite, erro 5xx, limite de taxa) ou resposta fora do formato."
+        },
+        "codelensAi.commit.emoji": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "Usa emoji só se os últimos commits do repositório já usam, na mesma posição (padrão).",
+            "Sempre acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…).",
+            "Nunca usa emoji."
+          ],
+          "description": "Emoji na mensagem de commit. \"on\" e \"off\" prevalecem sobre qualquer pedido de emoji nas instruções."
+        },
+        "codelensAi.commit.maxCommits": {
+          "type": "number",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Máximo de commits propostos ao dividir as alterações pendentes."
         }
       }
     },
-    "menus": {      
+    "menus": {
       "scm/title": [
         {
-          "when": "scmProvider == git && scmProviderRootUri not in codelensAi.generatingMessage",
           "command": "codelensAi.commit.generate",
+          "when": "scmProvider == git && !codelensAi.commit.busy",
           "group": "navigation"
         },
         {
-          "when": "scmProvider == git && scmProviderRootUri in codelensAi.generatingMessage",
-          "command": "codelensAi.commit.generating",
+          "command": "codelensAi.commit.cancel",
+          "when": "scmProvider == git && codelensAi.commit.busy",
           "group": "navigation"
         },
         {
+          "command": "codelensAi.commit.splitAll",
           "when": "scmProvider == git",
-          "command": "codelensAi.commit.editInstructions",
           "group": "1_codelensai@1"
+        },
+        {
+          "command": "codelensAi.commit.editInstructions",
+          "when": "scmProvider == git",
+          "group": "1_codelensai@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "codelensAi.commit.cancel",
+          "when": "codelensAi.commit.busy"
+        },
+        {
+          "command": "codelensAi.commit.applyPlan",
+          "when": "false"
+        },
+        {
+          "command": "codelensAi.commit.discardPlan",
+          "when": "false"
         }
       ],
       "scm/inputBox": [
         {
-          "when": "scmProvider == git && scmProviderRootUri not in codelensAi.generatingMessage",
           "command": "codelensAi.commit.generate",
+          "when": "scmProvider == git && !codelensAi.commit.busy",
           "group": "navigation"
         },
         {
-          "when": "scmProvider == git && scmProviderRootUri in codelensAi.generatingMessage",
-          "command": "codelensAi.commit.generating",
+          "command": "codelensAi.commit.cancel",
+          "when": "scmProvider == git && codelensAi.commit.busy",
           "group": "navigation"
         }
       ],
       "scm/resourceGroup/context": [
         {
-          "when": "scmProvider == git && scmResourceGroup != merge",
           "command": "codelensAi.commit.generate",
-          "group": "1_codelensai@2"
+          "when": "scmProvider == git && scmResourceGroup != merge",
+          "group": "2_codelensai@1"
         },
         {
+          "command": "codelensAi.commit.splitAll",
           "when": "scmProvider == git && scmResourceGroup != merge",
-          "command": "codelensAi.commit.generating",
-          "group": "1_codelensai@2"
+          "group": "2_codelensai@2"
         }
       ]
     }
@@ -759,15 +816,28 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "check": "biome check --write",
+    "lint": "biome lint --write",
+    "format": "biome format --write",
+    "test": "vitest --no-watch",
+    "test:c": "vitest --no-watch --coverage",
+    "test:b": "npm run build && tsc -p tsconfig.test.json && node out-test/tests/text.test.js && node out-test/tests/providers.test.js && node out-test/tests/commit.test.js",
     "watch": "tsc -watch -p ./",
-    "test": "npm run compile && tsc -p tsconfig.test.json && node out-test/tests/text.test.js && node out-test/tests/providers.test.js && node out-test/tests/commit.test.js",
-    "package": "npx @vscode/vsce package"
+    "vscode:prepublish": "npm run build",
+    "build": "tsc -p ./",
+    "typecheck": "tsc --noEmit",
+    "package": "npx @vscode/vsce package",
+    "clean": "rm -rf node_modules coverage out out-test"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
   },
   "devDependencies": {
-    "@types/node": "^20.19.43",
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.95.0",
-    "typescript": "^5.4.0"
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

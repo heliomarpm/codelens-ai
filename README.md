@@ -1,10 +1,29 @@
-# CodeLens AI
+<div id="top" align="center">
+  <p>🇺🇸 <a href="README.md">English</a> | 🇧🇷 Português</p>
 
-**Ações de IA onde o código está:** botões acima de cada função, método e classe para refatorar, documentar, testar e revisar,
+  <img src="./assets/logo.png" alt="Codelens Ai" width="128" />
+  <h1>
+    Codelens Ai <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
+  </h1>
+
+  [![CodeFactor][url-codefactor-badge]][url-codefactor]
+  [![Test][url-test-badge]][url-test]
+  [![Coverage][url-coverage-badge]][url-coverage-report]
+  [![NPM Version][url-npm-badge]][url-npm]
+  [![Downloads][url-downloads-badge]][url-downloads]  
+
+  ![Stack][stack-badge]
+  [![License][url-license-badge]][url-license]
+
+</div>
+
+## 📚 Sobre
+
+**Ações de IA onde o código está:** opções acima de cada função, método e classe para refatorar, documentar, testar e revisar,
 mais **mensagens de commit no padrão Conventional Commits** geradas a partir das suas alterações.
 
 - **Botões no código (CodeLens):** Refatorar · Otimizar · Clean Code · Documentar · Testes · Mais… (Explicar, Revisar,
-  Robustecer, Segurança, Tipar/Modernizar, Dividir método e Instrução livre). O resultado é aplicado direto no arquivo (Ctrl+Z desfaz).
+  Reforçar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre). O resultado é aplicado direto no arquivo (Ctrl+Z desfaz).
 - **Mensagem de commit com um clique:** botão ✨ no campo de mensagem do Source Control, com emoji opcional, detecção de
   breaking change e instruções por projeto.
 - **A IA que você já tem:** GitHub Copilot ou a sua própria chave de API (Anthropic, OpenAI, Gemini, DeepSeek) ou modelo local (Ollama).
@@ -12,7 +31,7 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 ## Requisitos
 
 - VS Code 1.95 ou superior (ou um fork compatível). **GitHub Copilot é opcional**: sem ele, use um provedor por API.
-- Uma extensão da linguagem que forneça *document symbols* (ex.: C# Dev Kit para C#, PHP IntelliSense/Intelephense para PHP).
+- Uma extensão da linguagem que forneça _document symbols_ (ex.: C# Dev Kit para C#, PHP IntelliSense/Intelephense para PHP).
 - Linguagens no CodeLens por padrão: C#, TypeScript/JavaScript (e React), PHP, Python, Java, Go, Rust, Vue, Kotlin, Swift, Dart, C e C++
   (`codelensAi.languages`). A documentação (Documentar) reconhece `/** */`, `///` e docstrings de Python.
 
@@ -36,7 +55,7 @@ Versões novas atualizam a instalação existente.
 ## Ações
 
 Na linha: **Refatorar · Otimizar · Clean Code · Documentar · Testes · Mais…**
-Em **Mais…**: Explicar, Revisar, Robustecer, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
+Em **Mais…**: Explicar, Revisar, Reforçar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
 (abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
 
 **Em código de teste** (arquivos que casam com `codelensAi.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
@@ -52,7 +71,7 @@ Onde encontrar **CodeLens AI: Gerar mensagem de commit** no Source Control:
 - no botão ✨ do campo de mensagem (só aparece se o espaço não estiver ocupado pelo botão de outra extensão, como o do Copilot);
 - na paleta de comandos.
 
-Usa os arquivos *staged*; se nada estiver preparado, oferece usar as alterações não preparadas. Pelo grupo **Changes**, usa direto as
+Usa os arquivos _staged_; se nada estiver preparado, oferece usar as alterações não preparadas. Pelo grupo **Changes**, usa direto as
 alterações não preparadas. O texto vai para o campo de
 mensagem, e você revisa antes de commitar. Nada é commitado ou enviado (push) pela extensão.
 
@@ -80,17 +99,17 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
 
 `codelensAi.provider` (comando **CodeLens AI: Escolher provedor de IA**, global ou por workspace):
 
-| Provedor | Chave | Observação |
-| --- | --- | --- |
-| **GitHub Copilot** (padrão) | não | `via: chat` usa o modelo do chat e explica no chat |
-| Anthropic | sim | API própria (Messages) |
-| OpenAI, Gemini API, DeepSeek | sim | protocolo compatível com OpenAI |
-| Ollama (local) | não | o código não sai da máquina; tempo limite maior |
-| Outro | opcional | OpenRouter, LM Studio, Azure… (`codelensAi.providers.custom`) |
+| Provedor                     | Chave    | Observação                                                    |
+| ---------------------------- | -------- | ------------------------------------------------------------- |
+| **GitHub Copilot** (padrão)  | não      | `via: chat` usa o modelo do chat e explica no chat            |
+| Anthropic                    | sim      | API própria (Messages)                                        |
+| OpenAI, Gemini API, DeepSeek | sim      | protocolo compatível com OpenAI                               |
+| Ollama (local)               | não      | o código não sai da máquina; tempo limite maior               |
+| Outro                        | opcional | OpenRouter, LM Studio, Azure… (`codelensAi.providers.custom`) |
 
 - **Chaves:** comando **Definir chave de API**. Ficam no cofre do VS Code, nunca no `settings.json`.
 - **Modelos:** **Escolher modelo** lista os modelos do próprio provedor (nenhum nome fixo, porque mudam rápido) ou aceita digitação.
-- **Sem chat, tudo é direto.** A mudança é aplicada no código e a explicação vai para o painel *Output › CodeLens AI · Explicações*
+- **Sem chat, tudo é direto.** A mudança é aplicada no código e a explicação vai para o painel _Output › CodeLens AI · Explicações_
   (`codelensAi.explanationTarget`: `output` | `markdown` | `off`). A barra de status mostra o provedor ativo.
 - **Explicar/Revisar** viram respostas no painel de explicações. **Testes** gera o arquivo de testes ao lado, sem ver o projeto
   nem rodar a suíte (use o Copilot em modo Agent para o fluxo completo).
@@ -154,7 +173,7 @@ Ids das ações: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `revie
 
 ## Como funciona (provedor Copilot)
 
-- **Via chat** (padrão de Refatorar, Robustecer e Clean Code): o clique abre o chat do Copilot com `@codelens` já enviado.
+- **Via chat** (padrão de Refatorar, Reforçar e Clean Code): o clique abre o chat do Copilot com `@codelens` já enviado.
   Usa o **modelo selecionado no chat**, aplica a mudança no arquivo e escreve ali a explicação do que mudou.
 - **Direta** (padrão de Documentar): sem abrir o chat. Substitui o docblock existente (ou cria um) acima da assinatura;
   em Python mexe na docstring do corpo.
@@ -172,14 +191,92 @@ Ids das ações: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `revie
   trocar de modelo e repete a ação.
 - `codelensAi.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat` (padrão desligado: em caso de falha mostra o erro, com opções, e registra no painel Output › CodeLens AI).
 
-Requer GitHub Copilot e uma extensão de linguagem que forneça *document symbols* (ex.: C# Dev Kit para C#).
+Requer GitHub Copilot e uma extensão de linguagem que forneça _document symbols_ (ex.: C# Dev Kit para C#).
 Configurações antigas `cleanLens.*` são migradas na primeira execução. Depois você pode apagá-las do `settings.json`.
 
-## Desenvolvimento
+## 📦 Scripts do Projeto
 
-```bash
-npm install
-npm run compile
-npm test
-npm run package
-```
+- `npm install` — executa a instalação das dependências
+- `npm run check` — executa formatador, linter e ordenação de imports nos arquivos
+- `npm run format` — executa o formatador em um conjunto de arquivos
+- `npm run lint` — executa verificações em um conjunto de arquivos
+- `npm run test` — executa os testes unitários
+- `npm run test:c` — executa os testes unitários com cobertura
+- `npm run build` — gera o build da biblioteca
+- `npm run package` — gera o vsix de instalação
+
+## 📦 Dependências
+
+✅ Zero dependências de runtime | Leve e segura  
+🔄 Todas as devDependencies estão fixadas em versões exatas
+
+## 📚 Documentação
+
+- 🤝 **[Contribuindo](./docs/CONTRIBUTING.md)** — Conventional Commits e suíte de testes.
+- 📜 **[Código de Conduta](./docs/CODE_OF_CONDUCT.md)** — Diretrizes da comunidade.
+
+---
+
+## 🤝 Contribuição e Suporte
+
+Contribuições são bem-vindas, de diversas formas:
+
+- ⭐ Dê uma estrela no repositório
+- 🐞 Reporte bugs
+- 💡 Sugira recursos ou novos helpers
+- 🧾 Melhore a documentação
+- 📢 Compartilhe o projeto
+
+_Obrigado a todos que já contribuíram:_
+
+[![Contributors](https://contrib.rocks/image?repo=heliomarpm/helpers)](https://github.com/heliomarpm/helpers/graphs/contributors)
+
+## 💵 Apoie o Projeto
+
+Se o `Helpers` ajuda você, considere apoiar o seu desenvolvimento:
+
+[![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
+[![PayPal][url-paypal-badge]][url-paypal]
+[![Ko-fi][url-kofi-badge]][url-kofi]
+[![Liberapay][url-liberapay-badge]][url-liberapay]
+
+## 📝 Licença
+
+Distribuído sob a licença [MIT License](https://github.com/heliomarpm/helpers/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
+
+Sinta-se à vontade para usar, personalizar e estender esses recursos em seus próprios ambientes de desenvolvimento.
+
+---
+
+<!-- Sponsor badges -->
+[url-github-sponsors]: https://github.com/sponsors/heliomarpm
+[url-github-sponsors-badge]: https://img.shields.io/badge/GitHub%20-Sponsor-1C1E26?style=for-the-badge&labelColor=1C1E26&color=db61a2
+[url-kofi]: https://ko-fi.com/heliomarpm
+[url-kofi-badge]: https://img.shields.io/badge/kofi-1C1E26?style=for-the-badge&labelColor=1C1E26&color=ff5f5f
+[url-liberapay]: https://liberapay.com/heliomarpm
+[url-liberapay-badge]: https://img.shields.io/badge/liberapay-1C1E26?style=for-the-badge&labelColor=1C1E26&color=f6c915
+[url-paypal]: https://bit.ly/paypal-sponsor-heliomarpm
+[url-paypal-badge]: https://img.shields.io/badge/donate%20on-paypal-1C1E26?style=for-the-badge&labelColor=1C1E26&color=0475fe
+
+<!-- GitHub Actions badges -->
+[url-test]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml
+[url-test-badge]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml/badge.svg
+[url-coverage-badge]: https://img.shields.io/endpoint?url=https://heliomarpm.github.io/codelens-ai/coverage/coverage-badge.json
+[url-coverage-report]: https://heliomarpm.github.io/codelens-ai/coverage
+[url-codeql]: https://github.com/heliomarpm/codelens-ai/actions/workflows/codeql.yml/badge.svg
+
+<!-- https://img.shields.io/endpoint?url=https://heliomarpm.github.io/codelens-ai/coverage-badge.json&label=coverage&suffix=%25 -->
+
+<!-- other badges -->
+[url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai
+[url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai/badge
+[url-deepscan]: https://deepscan.io/dashboard#view=project&tid=19612&pid=28935&bid=933374
+[url-deepscan-badge]: https://deepscan.io/api/teams/19612/projects/28935/branches/933374/badge/grade.svg
+[url-downloads]: http://badge.fury.io/js/@heliomarpm/codelens-ai.svg
+[url-downloads-badge]: https://img.shields.io/npm/d18m/@heliomarpm/codelens-ai.svg
+[url-npm]: https://www.npmjs.com/package/@heliomarpm/codelens-ai
+[url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/codelens-ai.svg
+
+[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/codelens-ai/dev/typescript
+[url-license]: https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE
+[url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg

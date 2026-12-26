@@ -5,5 +5,7 @@ src/**
 tests/**
 out-test/
 **/*.map
+biome.json
 tsconfig**.json
+vitest*
 *.vsix
