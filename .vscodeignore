@@ -1,9 +1,9 @@
-.github/**
+.*/**
+.*
 node_modules/**
 src/**
 tests/**
 out-test/
 **/*.map
 tsconfig**.json
-.gitignore
 *.vsix
