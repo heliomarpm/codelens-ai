@@ -80,6 +80,14 @@ function formatHint(type: Exclude<ActionType, 'chat'>, withExplanation: boolean)
 
 let state: vscode.Memento;
 let pending: Job | undefined;
+let out: vscode.OutputChannel;
+
+const log = (m: string) => out.appendLine(`[${new Date().toISOString()}] ${m}`);
+
+function describe(err: unknown): string {
+  if (err instanceof vscode.LanguageModelError) return `[${err.code}] ${err.message}`;
+  return err instanceof Error ? err.message : String(err);
+}
 
 function activeActions(): LensAction[] {
   return cfg().get<LensAction[]>('actions', []).filter(a => a.enabled !== false);
@@ -162,8 +170,13 @@ async function pickModel(): Promise<vscode.LanguageModelChat | undefined> {
   if (id) {
     const m = await vscode.lm.selectChatModels({ id });
     if (m.length) return m[0];
+    log(`modelo "${id}" não está disponível; procurando outro.`);
   }
-  return (await vscode.lm.selectChatModels({ vendor: 'copilot' }))[0];
+  const copilot = await vscode.lm.selectChatModels({ vendor: 'copilot' });
+  if (copilot.length) return copilot[0];
+  const all = await vscode.lm.selectChatModels({});
+  log(`sem modelos do Copilot. Disponíveis: ${all.map(m => `${m.vendor}/${m.id}`).join(', ') || 'nenhum'}`);
+  return all[0];
 }
 
 async function askModel(prompt: string, title: string): Promise<string | undefined> {
@@ -172,6 +185,7 @@ async function askModel(prompt: string, title: string): Promise<string | undefin
     async (_p, token) => {
       const model = await pickModel();
       if (!model) throw new Error('Nenhum modelo de linguagem disponível (instale/entre no GitHub Copilot).');
+      log(`usando modelo ${model.vendor}/${model.id}`);
       const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token);
       let text = '';
       for await (const chunk of response.text) text += chunk;
@@ -283,13 +297,22 @@ async function runDirect(job: Job) {
   try {
     answer = await askModel(prompt, `CodeLens AI · ${job.action.title} · ${job.name}…`);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (cfg().get<boolean>('fallbackToChat', true)) {
+    const msg = describe(err);
+    log(`falha em "${job.action.id}" (${job.name}): ${msg}`);
+    if (cfg().get<boolean>('fallbackToChat', false)) {
       await sendPlainChat(p.basePrompt);
-      vscode.window.showInformationMessage(`CodeLens AI: não consegui usar o modelo direto (${msg}). Abri o chat.`);
-    } else {
-      vscode.window.showErrorMessage(`CodeLens AI: ${msg}`);
+      vscode.window.showInformationMessage(`CodeLens AI: não consegui gerar direto (${msg}). Abri o chat.`);
+      return;
     }
+    const choice = await vscode.window.showErrorMessage(
+      `CodeLens AI: não consegui gerar direto no código. ${msg}`,
+      'Escolher modelo',
+      'Abrir no chat',
+      'Ver log'
+    );
+    if (choice === 'Escolher modelo') await selectModel();
+    else if (choice === 'Abrir no chat') await sendPlainChat(p.basePrompt);
+    else if (choice === 'Ver log') out.show();
     return;
   }
   if (answer === undefined) return;
@@ -380,7 +403,8 @@ const chatHandler: vscode.ChatRequestHandler = async (request, _ctx, stream, tok
     stream.markdown(outcome === 'applied' ? ' (`Ctrl+Z` desfaz).' : '.');
     if (explanation) stream.markdown(`\n\n${explanation}`);
   } catch (err) {
-    stream.markdown(`Não consegui concluir: ${err instanceof Error ? err.message : String(err)}`);
+    log(`falha no chat (${job.action.id}): ${describe(err)}`);
+    stream.markdown(`Não consegui concluir: ${describe(err)}`);
   }
   return {};
 };
@@ -487,6 +511,8 @@ async function migrateOldSettings(context: vscode.ExtensionContext) {
 
 export function activate(context: vscode.ExtensionContext) {
   state = context.globalState;
+  out = vscode.window.createOutputChannel('CodeLens AI');
+  context.subscriptions.push(out);
   const provider = new CodeLensAiProvider();
   void migrateOldSettings(context);
 
