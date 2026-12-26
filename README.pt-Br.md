@@ -203,7 +203,7 @@ Ids das ações: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `revie
 Requer GitHub Copilot e uma extensão de linguagem que forneça _document symbols_ (ex.: C# Dev Kit para C#).
 Configurações antigas `cleanLens.*` são migradas na primeira execução. Depois você pode apagá-las do `settings.json`.
 
-## 📦 Scripts do Projeto
+<!-- ## 📦 Scripts do Projeto
 
 - `npm install` — executa a instalação das dependências
 - `npm run check` — executa formatador, linter e ordenação de imports nos arquivos
@@ -213,7 +213,7 @@ Configurações antigas `cleanLens.*` são migradas na primeira execução. Depo
 - `npm run test:c` — executa os testes unitários com cobertura
 - `npm run build` — compila a extensão (`src/` → `out/`)
 - `npm run typecheck` — verifica os tipos TypeScript sem gerar arquivos
-- `npm run package` — gera o vsix de instalação
+- `npm run package` — gera o vsix de instalação -->
 
 ## 📦 Dependências
 

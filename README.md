@@ -174,7 +174,7 @@ Action IDs: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `review`, `
 Requires GitHub Copilot (or an API provider) and a language extension providing _document symbols_ (e.g., C# Dev Kit for C#).
 Legacy `cleanLens.*` settings are migrated on first run, after which you can safely remove them from `settings.json`.
 
-## 📦 Project Scripts
+<!-- ## 📦 Project Scripts
 
 - `npm install` — install dependencies
 - `npm run check` — run formatter, linter, and import sorting
@@ -184,7 +184,7 @@ Legacy `cleanLens.*` settings are migrated on first run, after which you can saf
 - `npm run test:c` — run unit tests with coverage
 - `npm run build` — compile the extension (`src/` → `out/`)
 - `npm run typecheck` — run TypeScript type checking without emitting files
-- `npm run package` — package the `.vsix` installer
+- `npm run package` — package the `.vsix` installer -->
 
 ## 📦 Dependencies
 
