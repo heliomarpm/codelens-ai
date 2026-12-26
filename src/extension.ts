@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as commit from './commit';
 import * as providers from './providers';
 import {
   LineEdit,
@@ -819,6 +820,237 @@ async function runApi(job: Job, id: providers.ApiProviderId) {
   if (outcome === 'applied' && explanation) showExplanation(job, label, explanation);
 }
 
+// ───────────────────────── Mensagem de commit ─────────────────────────
+
+interface GitChange {
+  uri: vscode.Uri;
+}
+interface GitRepository {
+  rootUri: vscode.Uri;
+  inputBox: { value: string };
+  state: {
+    indexChanges: GitChange[];
+    workingTreeChanges: GitChange[];
+    untrackedChanges?: GitChange[];
+    HEAD?: { name?: string };
+  };
+  diff(cached?: boolean): Promise<string>;
+  log(options?: { maxEntries?: number }): Promise<{ message: string }[]>;
+}
+interface GitApi {
+  repositories: GitRepository[];
+  getRepository(uri: vscode.Uri): GitRepository | null;
+}
+
+async function getGitApi(): Promise<GitApi | undefined> {
+  const ext = vscode.extensions.getExtension<{ getAPI(version: 1): GitApi }>('vscode.git');
+  if (!ext) return undefined;
+  try {
+    const exports = ext.isActive ? ext.exports : await ext.activate();
+    return exports.getAPI(1);
+  } catch {
+    return undefined; // extensão Git desativada
+  }
+}
+
+/** Descobre o repositório: argumento do botão do SCM, editor ativo, único repositório ou uma lista para escolher. */
+async function resolveRepository(git: GitApi, arg: unknown): Promise<GitRepository | undefined> {
+  const a = arg as { rootUri?: vscode.Uri; fsPath?: string } | undefined;
+  const root = arg instanceof vscode.Uri ? arg : a?.rootUri;
+  if (root) {
+    const r = git.getRepository(root) ?? git.repositories.find(x => x.rootUri.fsPath === root.fsPath);
+    if (r) return r;
+  }
+  const active = vscode.window.activeTextEditor?.document.uri;
+  if (active) {
+    const r = git.getRepository(active);
+    if (r) return r;
+  }
+  if (git.repositories.length === 1) return git.repositories[0];
+  const pick = await vscode.window.showQuickPick(
+    git.repositories.map(r => ({ label: vscode.workspace.asRelativePath(r.rootUri, true), repo: r })),
+    { placeHolder: 'Repositório para gerar a mensagem de commit' }
+  );
+  return pick?.repo;
+}
+
+/** Texto único (sem aplicar nada no código), usando o provedor configurado ou o específico do commit. */
+async function completeText(
+  prompt: string,
+  title: string,
+  override: { provider?: string; model?: string } = {}
+): Promise<{ text: string; label: string } | undefined> {
+  const wanted = override.provider || cfg().get<string>('provider', 'copilot');
+  const choice: ProviderChoice = wanted === 'copilot' || wanted in providers.PRESETS ? (wanted as ProviderChoice) : 'copilot';
+
+  if (choice === 'copilot') {
+    const text = await askModel(prompt, title, override.model || undefined);
+    return text === undefined ? undefined : { text, label: PROVIDER_LABEL.copilot };
+  }
+
+  const t = resolveTarget(choice, { model: override.model } as LensAction);
+  let model = t.model;
+  if (!model) {
+    model = (await selectApiModel(choice)) ?? '';
+    if (!model) return undefined;
+  }
+  let key = await secrets.get(secretKey(choice));
+  if (t.needsKey && !key) {
+    key = await setApiKey(choice);
+    if (!key) return undefined;
+  }
+  log(`commit via ${choice}/${model}`);
+  const text = await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title: `${title} (${t.label} · ${model})`, cancellable: true },
+    (_p, token) => {
+      const ctrl = new AbortController();
+      token.onCancellationRequested(() => ctrl.abort());
+      return providers.generate(
+        { protocol: t.protocol, baseUrl: t.baseUrl, apiKey: key, model, maxTokens: cfg().get<number>('maxTokens', 4096) },
+        prompt,
+        { signal: ctrl.signal, timeoutMs: timeoutFor(choice) }
+      );
+    }
+  );
+  return { text, label: `${t.label} · ${model}` };
+}
+
+const COMMIT_TEMPLATE = `# Instruções de commit deste projeto
+
+Estas regras são somadas às configurações do CodeLens AI e prevalecem sobre o estilo padrão.
+O emoji e o idioma padrão são controlados pelas configurações \`codelensAi.commit.useEmoji\` e \`codelensAi.commit.language\`.
+
+- Escopos permitidos: (liste aqui, por exemplo: api, ui, db, infra)
+- Cite o ticket da branch no corpo, no formato "Refs: ABC-123".
+- Descreva o porquê da mudança, não o quê.
+`;
+
+async function loadCommitInstructions(repo: GitRepository): Promise<string> {
+  const inline = cfg().get<string>('commit.instructions', '').trim();
+  let fromFile = '';
+  const rel = cfg().get<string>('commit.instructionsFile', '').trim();
+  const unsafe = /^([a-zA-Z]:)?[\\/]/.test(rel) || rel.split(/[\\/]/).includes('..');
+  if (rel && !unsafe && vscode.workspace.isTrusted) {
+    try {
+      const bytes = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(repo.rootUri, ...rel.split(/[\\/]/)));
+      fromFile = new TextDecoder().decode(bytes).slice(0, 8000).trim();
+    } catch {
+      /* arquivo opcional */
+    }
+  }
+  return [inline, fromFile].filter(Boolean).join('\n\n');
+}
+
+async function generateCommitMessage(arg?: unknown) {
+  const git = await getGitApi();
+  if (!git || !git.repositories.length) {
+    vscode.window.showWarningMessage('CodeLens AI: não encontrei um repositório Git aberto (a extensão Git do VS Code precisa estar ativa).');
+    return;
+  }
+  const repo = await resolveRepository(git, arg);
+  if (!repo) return;
+
+  try {
+    let diff = '';
+    let extraFiles: string[] = [];
+    if (repo.state.indexChanges.length) {
+      diff = await repo.diff(true);
+    } else {
+      const untracked = (repo.state.untrackedChanges ?? []).map(c => vscode.workspace.asRelativePath(c.uri, false));
+      if (!repo.state.workingTreeChanges.length && !untracked.length) {
+        vscode.window.showInformationMessage('CodeLens AI: não há alterações para commitar.');
+        return;
+      }
+      const ask = await vscode.window.showInformationMessage(
+        'Nada está preparado (staged). Gerar a mensagem a partir das alterações não preparadas?',
+        'Gerar',
+        'Cancelar'
+      );
+      if (ask !== 'Gerar') return;
+      diff = await repo.diff(false);
+      extraFiles = untracked;
+    }
+    if (!diff.trim() && !extraFiles.length) {
+      vscode.window.showInformationMessage('CodeLens AI: o diff está vazio.');
+      return;
+    }
+
+    const language = cfg().get<commit.CommitLanguage>('commit.language', 'pt-BR');
+    const useEmoji = cfg().get<boolean>('commit.useEmoji', true);
+    const emojiPosition = cfg().get<commit.EmojiPosition>('commit.emojiPosition', 'afterColon');
+    const recent = cfg().get<boolean>('commit.useRecentCommits', true)
+      ? (await repo.log({ maxEntries: 10 }).catch(() => [])).map(c => c.message.split('\n')[0])
+      : [];
+
+    const prompt = commit.buildCommitPrompt({
+      diff: commit.condenseDiff(diff, cfg().get<number>('commit.maxDiffChars', 24000)),
+      extraFiles,
+      branch: repo.state.HEAD?.name,
+      recent,
+      language,
+      bodyMode: cfg().get<commit.BodyMode>('commit.body', 'auto'),
+      instructions: await loadCommitInstructions(repo),
+    });
+    const override = { provider: cfg().get<string>('commit.provider', ''), model: cfg().get<string>('commit.model', '') };
+    const title = 'CodeLens AI · gerando mensagem de commit…';
+
+    let res = await completeText(prompt, title, override);
+    if (!res) return;
+    let data = commit.parseCommitJson(res.text);
+    if (!data) {
+      res = await completeText(`${prompt}\n\nSua resposta anterior não era um JSON válido. Responda SOMENTE com o objeto JSON.`, title, override);
+      if (!res) return;
+      data = commit.parseCommitJson(res.text);
+    }
+
+    let message: string;
+    if (data) {
+      message = commit.renderCommit(data, { useEmoji, emojiPosition });
+    } else {
+      message = commit.fallbackMessage(res.text, useEmoji);
+      vscode.window.showWarningMessage('CodeLens AI: o modelo não devolveu o formato esperado; a mensagem pode não seguir o Conventional Commits. Revise antes de commitar.');
+    }
+    if (!message.trim()) {
+      vscode.window.showWarningMessage('CodeLens AI: o modelo devolveu uma mensagem vazia.');
+      return;
+    }
+
+    if (repo.inputBox.value.trim()) {
+      const c = await vscode.window.showInformationMessage('Já existe uma mensagem no campo de commit. Substituir?', 'Substituir', 'Cancelar');
+      if (c !== 'Substituir') return;
+    }
+    repo.inputBox.value = message;
+    vscode.window.setStatusBarMessage(
+      `CodeLens AI: mensagem gerada (${res.label})${data?.breaking ? ' · breaking change detectada' : ''}.`,
+      6000
+    );
+  } catch (err) {
+    if (err instanceof providers.ProviderError && err.code === 'cancelled') return;
+    log(`falha ao gerar mensagem de commit: ${describe(err)}`);
+    const c = await vscode.window.showErrorMessage(`CodeLens AI: não consegui gerar a mensagem de commit. ${describe(err)}`, 'Escolher provedor de IA', 'Ver log');
+    if (c === 'Escolher provedor de IA') await selectProvider();
+    else if (c === 'Ver log') out.show();
+  }
+}
+
+async function editCommitInstructions() {
+  const rel = cfg().get<string>('commit.instructionsFile', '.codelens-ai/commit.md').trim() || '.codelens-ai/commit.md';
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  if (!folder) {
+    vscode.window.showWarningMessage('CodeLens AI: abra uma pasta para criar as instruções de commit do projeto.');
+    return;
+  }
+  const parts = rel.split(/[\\/]/);
+  const file = vscode.Uri.joinPath(folder.uri, ...parts);
+  try {
+    await vscode.workspace.fs.stat(file);
+  } catch {
+    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(folder.uri, ...parts.slice(0, -1)));
+    await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(COMMIT_TEMPLATE));
+  }
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
+}
+
 // ───────────────────────── Comandos ─────────────────────────
 
 async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: string, actionId: string) {
@@ -987,6 +1219,8 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('codelensAi.pick', pick),
     vscode.commands.registerCommand('codelensAi.selectModel', selectModel),
     vscode.commands.registerCommand('codelensAi.selectProvider', selectProvider),
+    vscode.commands.registerCommand('codelensAi.commit.generate', generateCommitMessage),
+    vscode.commands.registerCommand('codelensAi.commit.editInstructions', editCommitInstructions),
     vscode.commands.registerCommand('codelensAi.setApiKey', () => setApiKey()),
     vscode.commands.registerCommand('codelensAi.clearApiKey', clearApiKey),
     vscode.workspace.onDidChangeConfiguration(e => {

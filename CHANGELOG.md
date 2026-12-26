@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+- Mensagens de commit: botão ✨ no campo de mensagem do Source Control e comando "Gerar mensagem de commit", a partir dos arquivos staged (ou das alterações não preparadas, com confirmação).
+- Padrão Conventional Commits com escopo, corpo opcional, detecção de breaking change (`!` e rodapé `BREAKING CHANGE:`), emoji opcional (liga/desliga que prevalece sobre as instruções) e idioma configurável (português por padrão).
+- Instruções personalizadas por configuração e por arquivo do projeto (`.codelens-ai/commit.md`); provedor e modelo próprios para commits.
+- Descrição e README reescritos.
+
 ## 0.5.3
 - CodeLens em objetos literais e funções em constantes (TypeScript/JavaScript): métodos de `export const X = { método() {} }`, `const f = () => {}` e `foo: () => {}`. Opção `Object` em `symbolKinds` para também mostrar os botões no próprio objeto.
 

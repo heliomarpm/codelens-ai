@@ -1,8 +1,8 @@
 {
   "name": "codelens-ai",
   "displayName": "CodeLens AI",
-  "description": "CodeLens com ações de IA acima de funções e classes (Refatorar, Robustecer, Clean Code, Documentar, Testes e mais), aplicadas direto no código. Funciona com o Copilot ou com chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
-  "version": "0.5.3",
+  "description": "Botões de IA acima de cada função e classe (refatorar, documentar, testar, revisar) e mensagens de commit no padrão Conventional Commits. Use o Copilot ou a sua chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
+  "version": "0.6.0",
   "publisher": "heliomarpm",
   "license": "MIT",
   "repository": {
@@ -49,6 +49,15 @@
       {
         "command": "codelensAi.clearApiKey",
         "title": "CodeLens AI: Remover chave de API"
+      },
+      {
+        "command": "codelensAi.commit.generate",
+        "title": "CodeLens AI: Gerar mensagem de commit",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codelensAi.commit.editInstructions",
+        "title": "CodeLens AI: Criar/abrir instruções de commit do projeto"
       }
     ],
     "chatParticipants": [
@@ -562,15 +571,109 @@
               }
             }
           ]
+        },
+        "codelensAi.commit.language": {
+          "type": "string",
+          "enum": [
+            "pt-BR",
+            "en",
+            "auto"
+          ],
+          "default": "pt-BR",
+          "enumDescriptions": [
+            "Português do Brasil (padrão).",
+            "Inglês.",
+            "Mesmo idioma dos últimos commits do repositório (sem histórico: português)."
+          ],
+          "description": "Idioma do assunto e do corpo da mensagem. O tipo (feat, fix…) e o rodapé \"BREAKING CHANGE:\" ficam sempre em inglês, como pede o padrão."
+        },
+        "codelensAi.commit.useEmoji": {
+          "type": "boolean",
+          "default": true,
+          "description": "Acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…). Este liga/desliga prevalece sobre qualquer pedido de emoji nas instruções: desligado, nenhum emoji sai na mensagem."
+        },
+        "codelensAi.commit.emojiPosition": {
+          "type": "string",
+          "enum": [
+            "afterColon",
+            "beforeType"
+          ],
+          "default": "afterColon",
+          "enumDescriptions": [
+            "feat(core): ✨ assunto — mantém compatibilidade com commitlint e semantic-release (padrão).",
+            "✨ feat(core): assunto — estilo gitmoji; ferramentas que leem o tipo no início da mensagem podem não reconhecê-lo."
+          ],
+          "description": "Onde o emoji aparece."
+        },
+        "codelensAi.commit.body": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "never",
+            "always"
+          ],
+          "default": "auto",
+          "description": "Corpo da mensagem: só quando ajudar (auto), nunca ou sempre."
+        },
+        "codelensAi.commit.instructions": {
+          "type": "string",
+          "default": "",
+          "editPresentation": "multilineText",
+          "description": "Instruções extras para as mensagens (estilo, escopos permitidos, tickets…). Somam-se ao arquivo de instruções do projeto."
+        },
+        "codelensAi.commit.instructionsFile": {
+          "type": "string",
+          "default": ".codelens-ai/commit.md",
+          "description": "Arquivo de instruções do projeto, relativo à raiz do repositório (vale para a equipe toda). Só é lido em workspaces confiáveis. Comando: \"Criar/abrir instruções de commit do projeto\"."
+        },
+        "codelensAi.commit.useRecentCommits": {
+          "type": "boolean",
+          "default": true,
+          "description": "Envia os assuntos dos últimos 10 commits para o modelo imitar o estilo do repositório."
+        },
+        "codelensAi.commit.maxDiffChars": {
+          "type": "number",
+          "default": 24000,
+          "minimum": 2000,
+          "description": "Limite de caracteres do diff enviado ao modelo. Lockfiles, binários e arquivos gerados nunca são enviados."
+        },
+        "codelensAi.commit.provider": {
+          "type": "string",
+          "enum": [
+            "",
+            "copilot",
+            "anthropic",
+            "openai",
+            "gemini",
+            "deepseek",
+            "ollama",
+            "custom"
+          ],
+          "default": "",
+          "description": "Provedor só para mensagens de commit (vazio = o provedor principal). Um modelo barato costuma bastar."
+        },
+        "codelensAi.commit.model": {
+          "type": "string",
+          "default": "",
+          "description": "Modelo só para mensagens de commit (vazio = o modelo do provedor)."
         }
       }
+    },
+    "menus": {
+      "scm/inputBox": [
+        {
+          "command": "codelensAi.commit.generate",
+          "when": "scmProvider == git",
+          "group": "navigation"
+        }
+      ]
     }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "npm run compile && node out/text.test.js && node out/providers.test.js",
+    "test": "npm run compile && node out/text.test.js && node out/providers.test.js && node out/commit.test.js",
     "package": "vsce package"
   },
   "devDependencies": {
@@ -589,10 +692,15 @@
     "clean code",
     "code review",
     "codelens",
+    "commit",
+    "commit message",
+    "conventional commits",
     "copilot",
     "deepseek",
     "docstring",
     "gemini",
+    "git",
+    "gitmoji",
     "ollama",
     "openai",
     "refactor",
@@ -605,7 +713,9 @@
       "restrictedConfigurations": [
         "codelensAi.provider",
         "codelensAi.actions",
-        "codelensAi.actionOverrides"
+        "codelensAi.actionOverrides",
+        "codelensAi.commit.provider",
+        "codelensAi.commit.model"
       ]
     }
   },

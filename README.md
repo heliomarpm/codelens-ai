@@ -1,7 +1,13 @@
 # CodeLens AI
 
-CodeLens acima de funções, métodos e classes: **Refatorar · Robustecer · Clean Code · Documentar · Testes**.
-Tudo é aplicado direto no código. Cada ação escolhe se passa pelo chat ou não (`via`).
+**Ações de IA onde o código está:** botões acima de cada função, método e classe para refatorar, documentar, testar e revisar,
+mais **mensagens de commit no padrão Conventional Commits** geradas a partir das suas alterações.
+
+- **Botões no código (CodeLens):** Refatorar · Robustecer · Clean Code · Documentar · Testes · Mais… (Explicar, Revisar,
+  Otimizar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre). O resultado é aplicado direto no arquivo (Ctrl+Z desfaz).
+- **Mensagem de commit com um clique:** botão ✨ no campo de mensagem do Source Control, com emoji opcional, detecção de
+  breaking change e instruções por projeto.
+- **A IA que você já tem:** GitHub Copilot ou a sua própria chave de API (Anthropic, OpenAI, Gemini, DeepSeek) ou modelo local (Ollama).
 
 ## Requisitos
 - VS Code 1.95 ou superior (ou um fork compatível). **GitHub Copilot é opcional**: sem ele, use um provedor por API.
@@ -32,6 +38,31 @@ Em **Mais…**: Explicar, Revisar, Otimizar, Segurança, Tipar/Modernizar, Divid
 **Em código de teste** (arquivos que casam com `codelensAi.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
 ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hideInTests": true` em qualquer outra ação para o
 mesmo efeito. O comando por teclado (**Escolher ação para o símbolo atual**) continua listando tudo.
+
+## Mensagens de commit
+Clique no botão ✨ do campo de mensagem do Source Control (ou rode **CodeLens AI: Gerar mensagem de commit**).
+Usa os arquivos *staged*; se nada estiver preparado, oferece usar as alterações não preparadas. O texto vai para o campo de
+mensagem, e você revisa antes de commitar. Nada é commitado ou enviado (push) pela extensão.
+
+```
+feat(auth): ✨ adiciona login com token de acesso
+
+fix(api)!: 💥 remove o campo legado "cpf" da resposta
+
+BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
+```
+
+- **Padrão:** `tipo(escopo): assunto`, com corpo opcional e rodapé. O tipo e `BREAKING CHANGE:` ficam em inglês; o resto, no idioma
+  de `codelensAi.commit.language` (`pt-BR` por padrão, `en` ou `auto`, que copia o idioma dos últimos commits).
+- **Breaking change:** detectada pelo modelo (API pública removida/renomeada, assinatura alterada, configuração removida,
+  migração destrutiva). A mensagem recebe o `!` e o rodapé `BREAKING CHANGE:`.
+- **Emoji:** `codelensAi.commit.useEmoji` liga/desliga e **prevalece sobre as instruções**. Por padrão o emoji vem depois dos dois
+  pontos (`feat: ✨ …`), o que mantém commitlint e semantic-release funcionando. `emojiPosition: "beforeType"` usa o estilo gitmoji.
+- **Instruções:** `codelensAi.commit.instructions` (texto) e o arquivo `.codelens-ai/commit.md` do repositório (para a equipe toda;
+  comando **Criar/abrir instruções de commit do projeto**). Elas somam-se às regras do padrão.
+- **Provedor próprio:** `codelensAi.commit.provider` e `commit.model` permitem usar um modelo mais barato só para commits.
+- **O que é enviado ao modelo:** resumo e diff dos arquivos (com limite de tamanho; lockfiles, binários e arquivos gerados ficam
+  de fora), nome da branch e os últimos 10 assuntos de commit. Com provedor por API, isso vai para o provedor escolhido.
 
 ## Provedores de IA
 `codelensAi.provider` (comando **CodeLens AI: Escolher provedor de IA**, global ou por workspace):
