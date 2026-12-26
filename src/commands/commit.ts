@@ -108,8 +108,8 @@ function languageRule(l: CommitLanguage): string {
 
 function subjectRule(l: CommitLanguage): string {
 	if (l === "en") return 'verbo no imperativo (ex.: "add webhook signature check", "fix interest calculation")';
-	if (l === "auto") return "mesmo estilo verbal das mensagens recentes (sem histórico: verbo no infinitivo)";
-	return 'verbo no infinitivo (ex.: "verificar assinatura do webhook", "corrigir cálculo de juros")';
+	if (l === "auto") return "mesmo estilo verbal das mensagens recentes (sem histórico: verbo no imperativo)";
+	return 'verbo no imperativo (ex.: "verifica assinatura do webhook", "corrige cálculo de juros")';
 }
 
 function bodyRule(m: BodyMode): string {
