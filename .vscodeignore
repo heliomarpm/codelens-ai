@@ -4,6 +4,7 @@ node_modules/**
 src/**
 tests/**
 out-test/
+coverage/
 **/*.map
 biome.json
 tsconfig**.json

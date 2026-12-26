@@ -821,11 +821,11 @@
     "format": "biome format --write",
     "test": "vitest --no-watch",
     "test:c": "vitest --no-watch --coverage",
-    "test:b": "npm run build && tsc -p tsconfig.test.json && node out-test/tests/text.test.js && node out-test/tests/providers.test.js && node out-test/tests/commit.test.js",
     "watch": "tsc -watch -p ./",
     "vscode:prepublish": "npm run build",
     "build": "tsc -p ./",
     "typecheck": "tsc --noEmit",
+    "prepackage": "rimraf -rf out out-test",
     "package": "npx @vscode/vsce package",
     "clean": "rm -rf node_modules coverage out out-test"
   },
@@ -837,6 +837,7 @@
     "@types/node": "^26.6.12",
     "@types/vscode": "^1.95.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "rimraf": "^6.1.6",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
