@@ -10,10 +10,11 @@
   - **Referencia:** [TESTING.md](./TESTING.md), [src/extension.ts](../src/extension.ts)
   - **Evidencia:** estratégia definida e aplicada com Vitest + `vi.mock("vscode")`; 4 novas suítes criadas ([config.test.ts](../tests/config.test.ts), [provider.test.ts](../tests/provider.test.ts), [editor.test.ts](../tests/editor.test.ts), [commit-service.test.ts](../tests/commit-service.test.ts)), 8/8 arquivos e 32 testes passando.
 
-- [ ] **Expandir testes unitários com mock `vscode` para `copilot`, `providers-ui` e `commit-plan`**
+- [x] **Expandir testes unitários com mock `vscode` para `copilot`, `providers-ui` e `commit-plan`**
   - **Origem:** `refactor`
   - **Motivo:** completar a cobertura dos módulos extraídos de `src/extension.ts`.
   - **Referencia:** [src/execution/copilot.ts](../src/execution/copilot.ts), [src/execution/providers-ui.ts](../src/execution/providers-ui.ts), [src/git/commit-plan.ts](../src/git/commit-plan.ts)
+  - **Evidencia:** criadas [tests/copilot.test.ts](../tests/copilot.test.ts), [tests/providers-ui.test.ts](../tests/providers-ui.test.ts) e [tests/commit-plan.test.ts](../tests/commit-plan.test.ts); `npm run test` com 11/11 arquivos e 42 testes passando.
 
 ## P2 — Media
 
