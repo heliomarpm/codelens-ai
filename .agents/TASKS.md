@@ -44,15 +44,22 @@
 
 ## P3 — Baixa / Confirmacao
 
-- [ ] **Confirmar habilitacao da publicacao automatica (`PUBLISH_MARKETPLACE` e `PUBLISH_OPENVSX`)**
+- [x] **Confirmar habilitacao da publicacao automatica (`PUBLISH_MARKETPLACE` e `PUBLISH_OPENVSX`)**
   - **Origem:** `discovery`
   - **Motivo:** jobs de publicacao em `release.yml` estao condicionados a variaveis de repositorio ainda marcadas como `[A CONFIRMAR]`.
   - **Referencia:** [OPERATIONS.md](./OPERATIONS.md), [PRD.md](./PRD.md), [.github/workflows/release.yml](../.github/workflows/release.yml)
+  - **Evidencia:** confirmado em 2026-12-26 — manter desabilitado por enquanto; registrado em [PRD.md](./PRD.md).
 
-- [ ] **Definir metricas de sucesso do produto no `PRD.md`**
+- [x] **Definir metricas de sucesso do produto no `PRD.md`**
   - **Origem:** `discovery`
   - **Motivo:** nao ha metricas de produto documentadas no repositorio.
   - **Referencia:** [PRD.md](./PRD.md)
+  - **Evidencia:** confirmado em 2026-12-26 — métrica principal definida como número de instalações; registrado em [PRD.md](./PRD.md).
+
+- [ ] **Adicionar smoke test de integração real com `@vscode/test-cli`**
+  - **Origem:** `manual`
+  - **Motivo:** validar `activate()`, registro dos comandos `codelensAi.*` no `package.json` real e geração de CodeLens em fixture TypeScript com host real do VS Code (rodando sob demanda ou no CI via `xvfb-run`).
+  - **Referencia:** [PRD.md](./PRD.md), [TESTING.md](./TESTING.md), [package.json](../package.json)
 
 ## Notas da Equipe
 

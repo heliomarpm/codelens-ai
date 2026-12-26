@@ -32,14 +32,14 @@
 - Commit ou push automatico: a extensao apenas preenche o campo de mensagem do Source Control (`README.md`).
 - Em modo sem chat (API direta), a acao `Testes` gera o arquivo ao lado sem explorar o projeto inteiro nem executar a suite (`README.md`).
 
-## Metricas de Sucesso [A CONFIRMAR]
+## Metricas de Sucesso
 
-- Nao ha metricas de produto documentadas no repositorio.
+- Numero de instalacoes (VS Code Marketplace / Open VSX).
 
 ## Perguntas Abertas
 
-- [A CONFIRMAR] Quando a publicacao automatica no Marketplace (`PUBLISH_MARKETPLACE`) e no Open VSX (`PUBLISH_OPENVSX`) sera habilitada no repositorio.
-- [A CONFIRMAR] Se havera suporte a testes de integracao automatizados com host do VS Code.
+- Publicacao automatica (`PUBLISH_MARKETPLACE` e `PUBLISH_OPENVSX`) mantida **desabilitada por enquanto** (decisao confirmada em 2026-12-26).
+- Testes de integracao automatizados com host real do VS Code: manter Vitest como suite principal rapida e planejar um smoke test com `@vscode/test-cli` (decisao confirmada em 2026-12-26).
 
 ## Notas da Equipe
 
