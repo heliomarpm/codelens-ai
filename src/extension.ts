@@ -855,8 +855,9 @@ async function getGitApi(): Promise<GitApi | undefined> {
 
 /** Descobre o repositório: argumento do botão do SCM, editor ativo, único repositório ou uma lista para escolher. */
 async function resolveRepository(git: GitApi, arg: unknown): Promise<GitRepository | undefined> {
-  const a = arg as { rootUri?: vscode.Uri; fsPath?: string } | undefined;
-  const root = arg instanceof vscode.Uri ? arg : a?.rootUri;
+  const a = arg as { rootUri?: vscode.Uri; resourceStates?: { resourceUri?: vscode.Uri }[] } | undefined;
+  // Campo de mensagem: Uri/rootUri. Título do SCM: SourceControl (rootUri). Grupo Changes/Staged: resourceStates.
+  const root = arg instanceof vscode.Uri ? arg : (a?.rootUri ?? a?.resourceStates?.[0]?.resourceUri);
   if (root) {
     const r = git.getRepository(root) ?? git.repositories.find(x => x.rootUri.fsPath === root.fsPath);
     if (r) return r;
@@ -953,7 +954,10 @@ async function generateCommitMessage(arg?: unknown) {
   try {
     let diff = '';
     let extraFiles: string[] = [];
-    if (repo.state.indexChanges.length) {
+    // Vindo do grupo "Changes" (ou de arquivos não rastreados), a intenção é usar as alterações não preparadas.
+    const groupId = (arg as { id?: string } | undefined)?.id;
+    const fromWorkingTree = groupId === 'workingTree' || groupId === 'untracked';
+    if (repo.state.indexChanges.length && !fromWorkingTree) {
       diff = await repo.diff(true);
     } else {
       const untracked = (repo.state.untrackedChanges ?? []).map(c => vscode.workspace.asRelativePath(c.uri, false));
@@ -961,12 +965,14 @@ async function generateCommitMessage(arg?: unknown) {
         vscode.window.showInformationMessage('CodeLens AI: não há alterações para commitar.');
         return;
       }
-      const ask = await vscode.window.showInformationMessage(
-        'Nada está preparado (staged). Gerar a mensagem a partir das alterações não preparadas?',
-        'Gerar',
-        'Cancelar'
-      );
-      if (ask !== 'Gerar') return;
+      if (!fromWorkingTree) {
+        const ask = await vscode.window.showInformationMessage(
+          'Nada está preparado (staged). Gerar a mensagem a partir das alterações não preparadas?',
+          'Gerar',
+          'Cancelar'
+        );
+        if (ask !== 'Gerar') return;
+      }
       diff = await repo.diff(false);
       extraFiles = untracked;
     }

@@ -40,8 +40,14 @@ ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hide
 mesmo efeito. O comando por teclado (**Escolher ação para o símbolo atual**) continua listando tudo.
 
 ## Mensagens de commit
-Clique no botão ✨ do campo de mensagem do Source Control (ou rode **CodeLens AI: Gerar mensagem de commit**).
-Usa os arquivos *staged*; se nada estiver preparado, oferece usar as alterações não preparadas. O texto vai para o campo de
+Onde encontrar **CodeLens AI: Gerar mensagem de commit** no Source Control:
+- no menu `...` (More Actions) do cabeçalho do grupo **Changes** ou **Staged Changes** (também no clique direito do cabeçalho);
+- no menu `...` (More Actions) do título do Source Control;
+- no botão ✨ do campo de mensagem (só aparece se o espaço não estiver ocupado pelo botão de outra extensão, como o do Copilot);
+- na paleta de comandos.
+
+Usa os arquivos *staged*; se nada estiver preparado, oferece usar as alterações não preparadas. Pelo grupo **Changes**, usa direto as
+alterações não preparadas. O texto vai para o campo de
 mensagem, e você revisa antes de commitar. Nada é commitado ou enviado (push) pela extensão.
 
 ```

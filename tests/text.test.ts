@@ -1,8 +1,8 @@
-import * as assert from 'node:assert/strict';
+import * as assert from "node:assert/strict";
 import {
   applyLineEdit, buildDocEdit, buildReplaceEdit, declarationTop, dedent, extractCode,
   findDocAbove, findPyDocstring, identOf, indentBlock, signatureLine, splitAnswer, isTestSymbol, isFunctionLikeDecl,
-} from './text';
+} from "../src/text"
 
 // --- PHP: docblock com o nome do método dentro do exemplo, como no print
 const php = [

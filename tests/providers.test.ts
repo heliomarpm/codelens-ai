@@ -1,7 +1,8 @@
-import * as assert from 'node:assert/strict';
+import * as assert from "node:assert/strict";
 import {
-  PRESETS, ProviderError, assertSafeBaseUrl, buildRequest, generate, listModels, mapHttpError, parseResponse, FetchLike,
-} from './providers';
+  FetchLike,
+  PRESETS, ProviderError, assertSafeBaseUrl, buildRequest, generate, listModels, mapHttpError, parseResponse,
+} from "../src/providers";
 
 const call = (over: object = {}) => ({ protocol: 'openai' as const, baseUrl: 'https://api.example.com/v1/', apiKey: 'k', model: 'm', maxTokens: 100, ...over });
 const reply = (status: number, body: unknown): FetchLike => async () => ({

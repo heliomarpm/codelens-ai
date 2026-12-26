@@ -1,7 +1,7 @@
-import * as assert from 'node:assert/strict';
+import * as assert from "node:assert/strict";
 import {
   buildCommitPrompt, condenseDiff, fallbackMessage, parseCommitJson, renderCommit, stripEmoji, wrapText,
-} from './commit';
+} from "../src/commit";
 
 const on = { useEmoji: true, emojiPosition: 'afterColon' as const };
 const off = { useEmoji: false, emojiPosition: 'afterColon' as const };
