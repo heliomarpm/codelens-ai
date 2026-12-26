@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: ">=22"
           cache: npm
       - name: A tag deve ser igual à versão do package.json
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
@@ -46,7 +46,7 @@ jobs:
           name: vsix
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: ">=22"
       # Entra ID via OIDC (os PATs globais do Azure DevOps foram aposentados em 01/12/2026).
       # Defina AZURE_CLIENT_ID e AZURE_TENANT_ID como variáveis do ambiente "marketplace".
       - uses: azure/login@v3
@@ -66,6 +66,6 @@ jobs:
           name: vsix
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: ">=22"
       # Token em open-vsx.org (segredo OVSX_PAT). Depois da 1ª versão, dá para usar publicação confiável.
       - run: npx --yes ovsx publish codelens-ai.vsix -p "${{ secrets.OVSX_PAT }}"
