@@ -1,0 +1,71 @@
+name: Release
+
+# Dispara ao criar uma tag v* (ex.: v0.5.2). A publicação nos registros só acontece
+# quando as variáveis do repositório PUBLISH_MARKETPLACE / PUBLISH_OPENVSX forem "true".
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+      - name: A tag deve ser igual à versão do package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm test
+      - run: npx --yes @vscode/vsce package --out codelens-ai.vsix
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: codelens-ai.vsix
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: codelens-ai.vsix
+          generate_release_notes: true
+
+  publish-marketplace:
+    needs: package
+    if: ${{ vars.PUBLISH_MARKETPLACE == 'true' }}
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: vsix
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      # Entra ID via OIDC (os PATs globais do Azure DevOps foram aposentados em 01/12/2026).
+      # Defina AZURE_CLIENT_ID e AZURE_TENANT_ID como variáveis do ambiente "marketplace".
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: npx --yes @vscode/vsce publish --packagePath codelens-ai.vsix --azure-credential
+
+  publish-openvsx:
+    needs: package
+    if: ${{ vars.PUBLISH_OPENVSX == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: vsix
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      # Token em open-vsx.org (segredo OVSX_PAT). Depois da 1ª versão, dá para usar publicação confiável.
+      - run: npx --yes ovsx publish codelens-ai.vsix -p "${{ secrets.OVSX_PAT }}"
