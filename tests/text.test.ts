@@ -10,6 +10,7 @@ import {
 	findPyDocstring,
 	identOf,
 	indentBlock,
+	indentOf,
 	isFunctionLikeDecl,
 	isTestSymbol,
 	signatureLine,
@@ -69,6 +70,10 @@ describe("text", () => {
 		expect(buildDocEdit(py, 0, 0, 3, "python", '"""Nova."""')).toEqual({ start: 2, end: 2, text: '    """Nova."""' });
 		const py2 = ["def g():", "    return 1"];
 		expect(buildDocEdit(py2, 0, 0, 1, "python", '"""G."""')).toEqual({ start: 1, end: 0, text: '    """G."""' });
+		const pyMulti = ["def h():", '    """', "    Linha 1", "    Linha 2", '    """', "    return 1"];
+		expect(findPyDocstring(pyMulti, 0, 5).doc).toEqual({ start: 1, end: 4 });
+		// signatureLine fallback quando ident não está presente
+		expect(signatureLine(["// comentario", "const a = 1;"], 0, 1, 5, "inexistente")).toBe(1);
 	});
 
 	it("extrai código, dedenta, identifica testes e declarações de função", () => {
@@ -99,5 +104,15 @@ describe("text", () => {
 		expect(isFunctionLikeDecl(["  foo: (x) => {", "    return x;", "  },"], 0, 2)).toBe(true);
 		expect(isFunctionLikeDecl(["const f = function (a) {", "  return a;", "};"], 0, 2)).toBe(true);
 		expect(isFunctionLikeDecl(['const url = "x";'], 0, 0)).toBe(false);
+
+		// bordas adicionais: identOf sem identificador, indentOf undefined, findDocAbove em top=0 / sem docblock, dedent vazio
+		expect(identOf("!!!")).toBe("!!!");
+		expect(indentOf(undefined)).toBe("");
+		expect(findDocAbove(["function a() {}"], 0)).toBeUndefined();
+		expect(findDocAbove(["/* bloco comum */", "function a() {}"], 1)).toBeUndefined();
+		expect(dedent("\n   \n")).toBe("\n   \n");
+		expect(isTestSymbol(["/* @test */", "function foo() {}"], 1, 1, "foo")).toBe(false);
+		expect(isTestSymbol(["/** doc */", "function foo() {}"], 1, 1, "foo")).toBe(false);
+		expect(findPyDocstring(["def f():", "    ", "    return 1"], 0, 2).doc).toBeUndefined();
 	});
 });

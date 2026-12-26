@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { assertSafeBaseUrl, buildRequest, type FetchLike, generate, listModels, mapHttpError, PRESETS, ProviderError, parseResponse } from "../src/utils/providers";
+import {
+	assertSafeBaseUrl,
+	buildRequest,
+	type FetchLike,
+	generate,
+	isTransientError,
+	listModels,
+	mapHttpError,
+	PRESETS,
+	ProviderError,
+	parseResponse,
+} from "../src/utils/providers";
 
 const call = (over: object = {}) => ({ protocol: "openai" as const, baseUrl: "https://api.example.com/v1/", apiKey: "k", model: "m", maxTokens: 100, ...over });
 const reply =
@@ -101,5 +112,23 @@ describe("providers", () => {
 		);
 		expect(seen).toBe("https://api.anthropic.com/v1/models?limit=100");
 		await rejectsWithCode(listModels({ protocol: "openai", baseUrl: "https://api.example.com/v1" }, { fetchImpl: reply(403, "{}") }), "auth");
+		await rejectsWithCode(listModels({ protocol: "openai", baseUrl: "https://api.example.com/v1" }, { fetchImpl: reply(200, "nope") }), "http");
+		expect(
+			await listModels({ protocol: "openai", baseUrl: "http://localhost:11434/v1" }, { fetchImpl: reply(200, { models: ["llama3", { name: "qwen" }, { id: "" }, 42] }) })
+		).toEqual(["llama3", "qwen"]);
+
+		// parseResponse com content em array e isTransientError
+		expect(parseResponse("openai", { choices: [{ message: { content: [{ text: "p1" }, { text: "p2" }] }, finish_reason: "stop" }] }).text).toBe("p1p2");
+		expect(parseResponse("openai", { choices: [{ message: { content: 123 } }] }).text).toBe("");
+		expect(isTransientError(new ProviderError("net", "network"))).toBe(true);
+		expect(isTransientError(new ProviderError("to", "timeout"))).toBe(true);
+		expect(isTransientError(new ProviderError("500", "http", 500))).toBe(true);
+		expect(isTransientError(new ProviderError("400", "http", 400))).toBe(false);
+		expect(isTransientError(new ProviderError("429", "quota", 429))).toBe(true);
+		expect(isTransientError(new ProviderError("402", "quota", 402))).toBe(false);
+		expect(isTransientError(new ProviderError("auth", "auth", 401))).toBe(false);
+		expect(isTransientError(new Error("ECONNRESET"))).toBe(true);
+		expect(isTransientError(new Error("quota exceeded"))).toBe(false);
+		expect(isTransientError("network error")).toBe(true);
 	});
 });

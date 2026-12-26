@@ -153,4 +153,36 @@ describe("core/provider", () => {
 		const lenses = await provider.provideCodeLenses(makeDoc("typescript", lines), token);
 		expect(lenses).toHaveLength(0);
 	});
+
+	it("reconhece objeto-contêiner e desce em métodos filhos", async () => {
+		const lines = [
+			"export const Service = {",
+			"  run(x: number) {",
+			"    const y = x + 1;",
+			"    return y;",
+			"  },",
+			"};",
+		];
+		mockedSymbols = [
+			{
+				name: "Service",
+				kind: vscode.SymbolKind.Constant,
+				range: new vscode.Range(0, 0, 5, 2),
+				selectionRange: new vscode.Range(0, 13, 0, 20),
+				children: [
+					{
+						name: "run",
+						kind: vscode.SymbolKind.Method,
+						range: new vscode.Range(1, 2, 4, 3),
+						selectionRange: new vscode.Range(1, 2, 1, 5),
+						children: [],
+					},
+				],
+			},
+		];
+
+		const provider = new CodeLensAiProvider();
+		const lenses = await provider.provideCodeLenses(makeDoc("typescript", lines), token);
+		expect(lenses.map((l) => l.command?.title)).toEqual(["Refatorar", "Testes", "Mais…"]);
+	});
 });

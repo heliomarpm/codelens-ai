@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { buildCommitPrompt, condenseDiff, fallbackMessage, parseCommitJson, renderCommit, stripEmoji, wrapText } from "../src/commands/commit";
+import {
+	buildCommitPrompt,
+	buildPlanPrompt,
+	condenseDiff,
+	detectEmojiStyle,
+	fallbackMessage,
+	isSecretPath,
+	parseCommitJson,
+	parsePlanDoc,
+	parsePlanJson,
+	renderCommit,
+	renderPlanDoc,
+	stripEmoji,
+	ticketFromBranch,
+	validatePlanFiles,
+	wrapText,
+} from "../src/commands/commit";
 
 const on = { useEmoji: true, emojiPosition: "afterColon" as const };
 const off = { useEmoji: false, emojiPosition: "afterColon" as const };
@@ -111,5 +127,88 @@ describe("commit", () => {
 		expect(p).toContain("package-lock.json (arquivo gerado");
 		expect(buildCommitPrompt({ diff: c, language: "en", bodyMode: "never" })).toContain("em inglês");
 		expect(buildCommitPrompt({ diff: c, language: "auto", bodyMode: "always" })).toContain("mesmo idioma");
+	});
+
+	it("renderCommit trata footers, refs da branch e corpo com rodapés conhecidos", () => {
+		const msg = renderCommit(
+			{
+				type: "feat",
+				scope: "api",
+				subject: "adicionar endpoint",
+				body: "Motivo claro.\n\nCloses #42\nRefs: T-001",
+				breaking: false,
+				footers: ["Refs: T-001", "Reviewed-by: Alice", "inválido"],
+			},
+			{ useEmoji: false, emojiPosition: "afterColon", refs: "T-009" }
+		);
+		expect(msg).toContain("Motivo claro.");
+		expect(msg).toContain("Closes #42");
+		expect(msg).toContain("Refs: T-001");
+		expect(msg).toContain("Reviewed-by: Alice");
+		expect(msg).toContain("Refs: T-009");
+		expect(msg).not.toContain("inválido");
+	});
+
+	it("detectEmojiStyle, ticketFromBranch e isSecretPath cobrem casos de borda", () => {
+		expect(detectEmojiStyle(["feat: a", "fix: b"])).toEqual({ use: false, position: "afterColon" });
+		expect(detectEmojiStyle(["✨ feat: a", "🐛 fix: b", "chore: c"])).toEqual({ use: true, position: "beforeType" });
+		expect(detectEmojiStyle(["feat: ✨ a", "fix: 🐛 b", "chore: c"])).toEqual({ use: true, position: "afterColon" });
+		expect(detectEmojiStyle(["feat: a", "fix: b", "chore: c"])).toEqual({ use: false, position: "afterColon" });
+
+		expect(ticketFromBranch("feat/ABC-123-login")).toBe("ABC-123");
+		expect(ticketFromBranch("T-005-fix")).toBe("T-005");
+		expect(ticketFromBranch("a-1-test")).toBeUndefined();
+		expect(ticketFromBranch("main")).toBeUndefined();
+
+		expect(isSecretPath(".env")).toBe(true);
+		expect(isSecretPath("config/.env.local")).toBe(true);
+		expect(isSecretPath(".env.example")).toBe(false);
+		expect(isSecretPath("certs/server.pem")).toBe(true);
+		expect(isSecretPath("src/index.ts")).toBe(false);
+	});
+
+	it("buildPlanPrompt, parsePlanJson, renderPlanDoc, parsePlanDoc e validatePlanFiles", () => {
+		const diff = condenseDiff("diff --git a/src/a.ts b/src/a.ts\n+1\n", 4000);
+		const prompt = buildPlanPrompt({
+			files: [{ path: "src/a.ts", status: "modificado" }],
+			diff,
+			newFiles: [{ path: "src/b.ts", snippet: "export const b = 1;" }],
+			branch: "feat/T-10",
+			recent: ["feat: prev"],
+			language: "pt-BR",
+			bodyMode: "auto",
+			instructions: "Atômico",
+			maxCommits: 4,
+		});
+		expect(prompt).toContain("Início do conteúdo dos arquivos novos:");
+		expect(prompt).toContain("### src/b.ts");
+
+		expect(parsePlanJson("sem json", ["src/a.ts"])).toBeUndefined();
+		expect(parsePlanJson('{"commits":[]}', ["src/a.ts"])).toBeUndefined();
+
+		const plan = parsePlanJson(
+			JSON.stringify({
+				commits: [
+					{ files: ["src/a.ts", "SRC/A.TS", "nao-existe.ts"], type: "feat", subject: "add a", breaking: false },
+					{ files: ["src/b.ts"], type: "invalid", subject: "add b", breaking: false },
+				],
+			}),
+			["src/a.ts", "src/b.ts", "src/c.ts"]
+		);
+		expect(plan).toBeDefined();
+		expect(plan?.commits).toHaveLength(2);
+		expect(plan?.leftover).toEqual(["src/c.ts"]);
+		expect(plan?.unknown).toEqual(["nao-existe.ts"]);
+
+		const doc = renderPlanDoc([{ files: ["src/a.ts"], message: "feat: add a" }], { leftover: ["src/c.ts"], secrets: [".env"], unknown: ["nao-existe.ts"] });
+		expect(doc).toContain("=== NÃO INCLUÍDOS ===");
+		const parsed = parsePlanDoc(doc);
+		expect(parsed.errors).toEqual([]);
+		expect(parsed.commits).toEqual([{ files: ["src/a.ts"], message: "feat: add a" }]);
+
+		const badDoc = parsePlanDoc("=== COMMIT 1 ===\n[mensagem]\noi\n=== COMMIT 2 ===\n[arquivos]\n[mensagem]\noi\n=== COMMIT 3 ===\n[arquivos]\na.ts\n[mensagem]\n   ");
+		expect(badDoc.errors).toHaveLength(3);
+
+		expect(validatePlanFiles([{ files: ["src/a.ts"] }, { files: ["src/a.ts", "src/x.ts"] }], ["src/a.ts"])).toHaveLength(2);
 	});
 });
