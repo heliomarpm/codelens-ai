@@ -374,7 +374,8 @@ export function renderCommit(d: CommitData, o: RenderOptions): string {
 		const clean = stripEmoji(f);
 		if (FOOTER_RE.test(clean)) footers.push(clean);
 	}
-	if (o.refs && !footers.some((f) => f.toLowerCase().includes(o.refs?.toLowerCase()))) footers.push(`Refs: ${o.refs}`);
+	const refs = o.refs;
+	if (refs && !footers.some((f) => f.toLowerCase().includes(refs.toLowerCase()))) footers.push(`Refs: ${refs}`);
 	const unique = footers.filter((f, i) => f && footers.indexOf(f) === i);
 	if (unique.length) parts.push(unique.join("\n"));
 	return parts.join("\n\n");

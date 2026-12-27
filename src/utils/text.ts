@@ -20,7 +20,7 @@ export function identOf(name: string): string {
 }
 
 export function indentOf(line: string | undefined): string {
-	return (line ?? "").match(/^[ \t]*/)?.[0];
+	return (line ?? "").match(/^[ \t]*/)?.[0] ?? "";
 }
 
 /** Linha da assinatura: a primeira linha de código (não comentário) que contém o nome do símbolo. */
