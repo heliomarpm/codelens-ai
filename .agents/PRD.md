@@ -17,7 +17,7 @@
 | ID   | Funcionalidade                                                                                             | Status       | Origem                                                  |
 | :--- | :--------------------------------------------------------------------------------------------------------- | :----------- | :------------------------------------------------------ |
 | F-01 | CodeLens inline (Refatorar, Otimizar, Clean Code, Documentar, Testes, Mais...)                             | Implementada | `package.json`, `src/extension.ts`, `README.md`         |
-| F-02 | Menu `Mais...` (Explicar, Revisar, Reforçar, Seguranca, Tipar/Modernizar, Dividir metodo, Instrucao livre) | Implementada | `package.json` (`codelensAi.actions`)                   |
+| F-02 | Menu `Mais...` (Explicar, Revisar, Reforçar, Seguranca, Tipar/Modernizar, Dividir metodo, Instrucao livre) | Implementada | `package.json` (`codelens-ai.actions`)                  |
 | F-03 | Participante de chat `@codelens` com aplicacao no codigo e explicacao                                      | Implementada | `package.json` (`chatParticipants`), `src/extension.ts` |
 | F-04 | Suporte a provedores por API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama, Custom)                         | Implementada | `src/providers.ts`, `package.json`                      |
 | F-05 | Geracao de mensagem de commit Conventional Commits com emoji opcional e breaking change                    | Implementada | `src/commit.ts`, `package.json`, `CHANGELOG.md`         |

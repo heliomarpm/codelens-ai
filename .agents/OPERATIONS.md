@@ -19,10 +19,10 @@ Nao ha arquivo `.env.example` no repositorio. Configuracoes de pipeline (apenas 
 
 - `.github/workflows/ci.yml`:
   - Gatilho: `push` na branch `main` e `pull_request`.
-  - Etapas (`ubuntu-latest`, Node.js `>=22`): `npm ci`, `npm test`, empacotamento com `npx --yes @vscode/vsce package --out codelensai.vsix` e upload do artefato `vsix`.
+  - Etapas (`ubuntu-latest`, Node.js `>=22`): `npm ci`, `npm test`, empacotamento com `npx --yes @vscode/vsce package --out codelens-ai.vsix` e upload do artefato `vsix`.
 - `.github/workflows/release.yml`:
   - Gatilho: `push` de tags `v*`.
-  - Job `package`: valida que a tag coincide com `version` em `package.json`, executa `npm ci`, `npm test`, empacota `codelensai.vsix`, faz upload do artefato e cria GitHub Release via `softprops/action-gh-release@v3`.
+  - Job `package`: valida que a tag coincide com `version` em `package.json`, executa `npm ci`, `npm test`, empacota `codelens-ai.vsix`, faz upload do artefato e cria GitHub Release via `softprops/action-gh-release@v3`.
   - Job `publish-marketplace`: opcional (`PUBLISH_MARKETPLACE == 'true'`), autentica via OIDC (`azure/login@v3`) e publica com `vsce publish --azure-credential`.
   - Job `publish-openvsx`: opcional (`PUBLISH_OPENVSX == 'true'`), publica com `ovsx publish`.
 
