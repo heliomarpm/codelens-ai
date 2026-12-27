@@ -241,7 +241,7 @@ describe("git/commit-service", () => {
 			parse: (text) => (text.includes('"ok":true') ? true : undefined),
 			maxAttempts: 2,
 			progress: { report: () => {} },
-			token: { isCancellationRequested: false } as vscode.CancellationToken,
+			token: { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) } as unknown as vscode.CancellationToken,
 			providerName: "GitHub Copilot",
 		});
 		expect(res?.value).toBe(true);

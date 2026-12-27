@@ -76,22 +76,30 @@ export async function splitCommits(arg?: unknown): Promise<void> {
 	try {
 		built = await runCommitTask("CodeLens AI · dividindo em commits", true, async (progress, token) => {
 			progress.report({ message: "Lendo as alterações…" });
-			const tracked = [await repo.diff(true), await repo.diff(false)].filter((d) => d.trim()).join("\n");
-			const newFiles = await readNewFileSnippets(files);
-			const recentAll = (await repo.log({ maxEntries: 10 }).catch(() => [])).map((c) => c.message.split("\n")[0]);
+			const prepStart = Date.now();
+			const [stagedDiff, unstagedDiff, newFiles, recentLog, instructions] = await Promise.all([
+				repo.diff(true),
+				repo.diff(false),
+				readNewFileSnippets(files),
+				repo.log({ maxEntries: 10 }).catch(() => []),
+				loadCommitInstructions(repo),
+			]);
+			const tracked = [stagedDiff, unstagedDiff].filter((d) => d.trim()).join("\n");
+			const prepMs = Date.now() - prepStart;
+			const recentAll = recentLog.map((c) => c.message.split("\n")[0]);
 			const style = resolveEmoji(recentAll);
 			const prompt = commit.buildPlanPrompt({
 				files: files.map((f) => ({ path: f.path, status: f.status })),
-				diff: commit.condenseDiff(tracked, cfg().get<number>("commit.maxDiffChars", 24000)),
+				diff: commit.condenseDiff(tracked, cfg().get<number>("commit.maxDiffChars", 12000)),
 				newFiles,
 				branch: repo.state.HEAD?.name,
 				recent: cfg().get<boolean>("commit.useRecentCommits", true) ? recentAll : [],
 				language: cfg().get<commit.CommitLanguage>("commit.language", "pt-BR"),
 				bodyMode: cfg().get<commit.BodyMode>("commit.body", "auto"),
-				instructions: await loadCommitInstructions(repo),
+				instructions,
 				maxCommits: Math.min(20, Math.max(1, cfg().get<number>("commit.maxCommits", 8))),
 			});
-			log(`commit (vários): ${files.length} arquivos · diff ${tracked.length} caracteres · ${providerName}`);
+			log(`commit (vários): ${files.length} arquivos · diff ${tracked.length} caracteres · preparo ${prepMs} ms · ${providerName}`);
 
 			const out = await completeWithRetry({
 				prompt,

@@ -126,7 +126,11 @@ describe("commit", () => {
 		expect(p).toContain("novo.ts");
 		expect(p).toContain("package-lock.json (arquivo gerado");
 		expect(buildCommitPrompt({ diff: c, language: "en", bodyMode: "never" })).toContain("em inglês");
-		expect(buildCommitPrompt({ diff: c, language: "auto", bodyMode: "always" })).toContain("mesmo idioma");
+		const alwaysPrompt = buildCommitPrompt({ diff: c, language: "auto", bodyMode: "always" });
+		expect(alwaysPrompt).toContain("mesmo idioma");
+		expect(alwaysPrompt).toContain('iniciando com "- "');
+		expect(alwaysPrompt).toContain("Nunca escreva um parágrafo único longo.");
+		expect(buildCommitPrompt({ diff: c, language: "pt-BR", bodyMode: "auto" })).toContain('iniciando com "- "');
 	});
 
 	it("renderCommit trata footers, refs da branch e corpo com rodapés conhecidos", () => {

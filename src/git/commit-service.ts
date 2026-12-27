@@ -171,24 +171,33 @@ export async function completeWithRetry<T>(o: {
 	for (let attempt = 1; attempt <= o.maxAttempts; attempt++) {
 		if (o.token.isCancellationRequested) return undefined;
 		o.progress.report({
-			message: attempt === 1 ? `(${o.providerName})…` : `Tentativa ${attempt} de ${o.maxAttempts}${lastError ? ` · ${describe(lastError).slice(0, 70)}` : ""}…`,
+			message:
+				attempt === 1
+					? `(${o.providerName}) · tentativa 1/${o.maxAttempts}…`
+					: `Tentativa ${attempt}/${o.maxAttempts}${lastError ? ` · ${describe(lastError).slice(0, 70)}` : ""}…`,
 		});
+		const startedAt = Date.now();
 		try {
 			const res = await completeText(malformed ? o.prompt + reminder : o.prompt, o.title, o.override, o.token);
+			const elapsedMs = Date.now() - startedAt;
 			if (!res) return undefined;
 			lastText = res.text;
 			label = res.label;
 			lastError = undefined;
 			const value = o.parse(res.text);
-			if (value !== undefined) return { value, text: res.text, label, attempts: attempt };
+			if (value !== undefined) {
+				log(`commit: tentativa ${attempt}/${o.maxAttempts} concluída em ${elapsedMs} ms (${res.label})`);
+				return { value, text: res.text, label, attempts: attempt };
+			}
 			malformed = true;
 			lastError = new Error("resposta fora do formato");
-			log(`commit: tentativa ${attempt}/${o.maxAttempts} sem JSON válido`);
+			log(`commit: tentativa ${attempt}/${o.maxAttempts} sem JSON válido (${elapsedMs} ms)`);
 		} catch (err) {
+			const elapsedMs = Date.now() - startedAt;
 			if (o.token.isCancellationRequested) return undefined;
 			lastError = err;
 			malformed = false;
-			log(`commit: tentativa ${attempt}/${o.maxAttempts} falhou: ${describe(err)}`);
+			log(`commit: tentativa ${attempt}/${o.maxAttempts} falhou em ${elapsedMs} ms: ${describe(err)}`);
 			if (!providers.isTransientError(err) || attempt === o.maxAttempts) throw err;
 			await sleep(1000 * attempt, o.token);
 		}
@@ -259,24 +268,30 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 	try {
 		result = await runCommitTask("CodeLens AI · Gerando mensagem de commit", true, async (progress, token) => {
 			progress.report({ message: "Lendo as alterações…" });
-			const diff = await repo.diff(useStaged);
+			const prepStart = Date.now();
+			const [diff, recentLog, instructions] = await Promise.all([
+				repo.diff(useStaged),
+				repo.log({ maxEntries: 10 }).catch(() => []),
+				loadCommitInstructions(repo),
+			]);
+			const prepMs = Date.now() - prepStart;
 			if (!diff.trim() && !untracked.length) {
 				vscode.window.showInformationMessage("CodeLens AI: o diff está vazio.");
 				return undefined;
 			}
-			const recentAll = (await repo.log({ maxEntries: 10 }).catch(() => [])).map((c) => c.message.split("\n")[0]);
+			const recentAll = recentLog.map((c) => c.message.split("\n")[0]);
 			const style = resolveEmoji(recentAll);
 			const prompt = commit.buildCommitPrompt({
-				diff: commit.condenseDiff(diff, cfg().get<number>("commit.maxDiffChars", 24000)),
+				diff: commit.condenseDiff(diff, cfg().get<number>("commit.maxDiffChars", 12000)),
 				extraFiles: untracked,
 				branch: repo.state.HEAD?.name,
 				recent: cfg().get<boolean>("commit.useRecentCommits", true) ? recentAll : [],
 				language: cfg().get<commit.CommitLanguage>("commit.language", "pt-BR"),
 				bodyMode: cfg().get<commit.BodyMode>("commit.body", "auto"),
-				instructions: await loadCommitInstructions(repo),
+				instructions,
 			});
 			log(
-				`commit: ${repo.rootUri.fsPath} · ${useStaged ? "staged" : "não preparadas"} · diff ${diff.length} caracteres · ${providerName} · emoji ${style.useEmoji ? style.emojiPosition : "não"}`
+				`commit: ${repo.rootUri.fsPath} · ${useStaged ? "staged" : "não preparadas"} · diff ${diff.length} caracteres · preparo ${prepMs} ms · ${providerName} · emoji ${style.useEmoji ? style.emojiPosition : "não"}`
 			);
 
 			const out = await completeWithRetry({
@@ -335,7 +350,13 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 	if (result.atomicWarning) {
 		void vscode.window
 			.showInformationMessage(`CodeLens AI: estas alterações parecem misturar assuntos (${result.atomicWarning}). Quer dividir em commits atômicos?`, "Dividir em commits")
-			.then((c) => (c ? onSplitCommits(arg) : undefined));
+			.then((c) => {
+				if (!c) return;
+				void onSplitCommits(arg).catch((err) => {
+					log(`falha ao iniciar divisão de commits: ${describe(err)}`);
+					void vscode.window.showErrorMessage(`CodeLens AI: não consegui dividir em commits. ${describe(err)}`);
+				});
+			});
 	}
 }
 

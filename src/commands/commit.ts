@@ -114,8 +114,8 @@ function subjectRule(l: CommitLanguage): string {
 
 function bodyRule(m: BodyMode): string {
 	if (m === "never") return '"body" sempre null.';
-	if (m === "always") return '"body" sempre preenchido: explique o porquê da mudança em frases curtas ou tópicos "- ".';
-	return '"body" só quando ajudar a explicar o porquê (não o quê); caso contrário null.';
+	if (m === "always") return '"body" sempre preenchido em lista de tópicos curtos, um por linha iniciando com "- " separados por \\n (ex.: "- Motivo A\\n- Motivo B"). Nunca escreva um parágrafo único longo.';
+	return '"body" só quando ajudar a explicar o porquê (não o quê); caso contrário null. Quando preenchido, use tópicos curtos iniciando com "- ", um por linha separados por \\n (ex.: "- Motivo A\\n- Motivo B"). Nunca escreva um parágrafo único longo.';
 }
 
 const BREAKING_RULE =
@@ -162,7 +162,7 @@ export function buildCommitPrompt(i: PromptInput): string {
 		"Você gera mensagens de commit no padrão Conventional Commits a partir do diff abaixo.",
 		"",
 		"Responda SOMENTE com um objeto JSON, sem texto fora dele e sem cercas de código, com os campos:",
-		'{"type": "feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert", "scope": "string curta ou null", "subject": "...", "body": "... ou null", "breaking": true|false, "breakingDescription": "... ou null", "footers": ["..."], "atomicWarning": "... ou null"}',
+		'{"type": "feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert", "scope": "string curta ou null", "subject": "...", "body": "- tópico 1\\n- tópico 2 ou null", "breaking": true|false, "breakingDescription": "... ou null", "footers": ["..."], "atomicWarning": "... ou null"}',
 		"",
 		"Regras:",
 		...commonRules(i),
@@ -196,7 +196,7 @@ export function buildPlanPrompt(i: PlanPromptInput): string {
 		"Você organiza alterações pendentes de um repositório em commits atômicos no padrão Conventional Commits.",
 		"",
 		"Responda SOMENTE com um objeto JSON, sem texto fora dele e sem cercas de código:",
-		'{"commits": [{"files": ["caminho/exato"], "type": "...", "scope": "... ou null", "subject": "...", "body": "... ou null", "breaking": true|false, "breakingDescription": "... ou null", "footers": ["..."]}]}',
+		'{"commits": [{"files": ["caminho/exato"], "type": "...", "scope": "... ou null", "subject": "...", "body": "- tópico 1\\n- tópico 2 ou null", "breaking": true|false, "breakingDescription": "... ou null", "footers": ["..."]}]}',
 		"",
 		"Regras de agrupamento:",
 		"- Atômico: cada commit é UMA mudança lógica coesa. Nunca misture refatoração, formatação e regra de negócio no mesmo commit (isso impede cherry-pick e rollback seguros).",
