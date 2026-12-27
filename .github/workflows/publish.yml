@@ -24,7 +24,7 @@ concurrency:
 
 env:
   NODE_VERSION: ">=22"
-  VSIX_FILE: codelensai.vsix
+  VSIX_FILE: codelens-ai.vsix
 
 jobs:
   check-release:
@@ -146,7 +146,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          
+
       - name: Baixar artifact .vsix
         uses: actions/download-artifact@v8
         with:

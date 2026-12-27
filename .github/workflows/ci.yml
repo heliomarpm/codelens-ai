@@ -27,7 +27,7 @@ jobs:
       - name: Typecheck and Build
         run: |
           npm run typecheck
-          npx --yes @vscode/vsce package --out codelensai.vsix
+          npx --yes @vscode/vsce package --out codelens-ai.vsix
 
       - name: Generate Coverage Badge
         if: success() && github.ref == 'refs/heads/main' # Só executa se os testes passarem na branch main
@@ -53,4 +53,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vsix
-          path: codelensai.vsix
+          path: codelens-ai.vsix
