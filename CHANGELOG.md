@@ -27,7 +27,7 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Code Refactoring
 
-- ♻️ renomear extensão de clean-lens para codelens-ai ([af5ba5b](https://github.com/heliomarpm/codelens-ai/commit/af5ba5b9c5ff6f6bf3cc94697431d6f872cb6a82))
+- ♻️ renomear extensão de clean-lens para codelensAi ([af5ba5b](https://github.com/heliomarpm/codelens-ai/commit/af5ba5b9c5ff6f6bf3cc94697431d6f872cb6a82))
 
 ### Features
 
@@ -49,13 +49,13 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### BREAKING CHANGES
 
-- comandos e configurações `cleanLens.*` foram renomeados para `codelens-ai.*`
+- comandos e configurações `cleanLens.*` foram renomeados para `codelensAi.*`
 
 ## 0.2.0
 
 - Mensagens de commit: botão ✨ no campo de mensagem do Source Control e comando "Gerar mensagem de commit", a partir dos arquivos staged (ou das alterações não preparadas, com confirmação).
 - Padrão Conventional Commits com escopo, corpo opcional, detecção de breaking change (`!` e rodapé `BREAKING CHANGE:`), emoji opcional (liga/desliga que prevalece sobre as instruções) e idioma configurável (português por padrão).
-- Instruções personalizadas por configuração e por arquivo do projeto (`.codelens-ai/commit.md`); provedor e modelo próprios para commits.
+- Instruções personalizadas por configuração e por arquivo do projeto (`.codelensAi/commit.md`); provedor e modelo próprios para commits.
 - Descrição e README reescritos.
 - "Gerar mensagem de commit" também no menu `...` dos grupos Changes e Staged Changes e do título do Source Control, para quando o botão do campo de mensagem estiver ocupado (ex.: pelo Copilot). Pelo grupo Changes, usa direto as alterações não preparadas.
 
@@ -72,7 +72,7 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## 0.1.6
 
-- `codelens-ai.actionOverrides`: troca provedor e/ou modelo de uma ação pelo id, sem copiar a lista de ações.
+- `codelensAi.actionOverrides`: troca provedor e/ou modelo de uma ação pelo id, sem copiar a lista de ações.
 - Ações diretas do Copilot aceitam `model` por ação.
 - Exemplos de configuração no README.
 

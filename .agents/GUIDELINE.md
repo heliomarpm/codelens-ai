@@ -6,7 +6,7 @@
 
 - Arquivos de codigo em `src/` usam nomes curtos em minusculas (`extension.ts`, `providers.ts`, `commit.ts`, `text.ts`).
 - Arquivos de teste em `tests/` seguem `<modulo>.test.ts` (Origem: `tests/`).
-- Configuracoes no `package.json` usam prefixo `codelens-ai.` e comandos usam `codelens-ai.<acao>` ou `codelens-ai.commit.<acao>`.
+- Configuracoes no `package.json` usam prefixo `codelensAi.` e comandos usam `codelensAi.<acao>` ou `codelensAi.commit.<acao>`.
 
 ## Estrutura de Codigo
 

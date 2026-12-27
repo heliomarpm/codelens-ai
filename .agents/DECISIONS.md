@@ -30,7 +30,7 @@ Nao ha pasta de ADRs no repositorio. As decisoes abaixo foram inferidas do codig
 ### D-04: Configuracoes de provedor restritas ao nivel de usuario e workspaces confiaveis
 
 - **Contexto:** evitar que um repositorio malicioso redirecione chaves de API ou execute acoes com provedores nao autorizados.
-- **Decisao:** `codelens-ai.providers` usa `scope: "application"`, `baseUrl` exige HTTPS (ou HTTP em `localhost`), e `untrustedWorkspaces.restrictedConfigurations` bloqueia overrides de provedor/acoes em workspaces nao confiaveis.
+- **Decisao:** `codelensAi.providers` usa `scope: "application"`, `baseUrl` exige HTTPS (ou HTTP em `localhost`), e `untrustedWorkspaces.restrictedConfigurations` bloqueia overrides de provedor/acoes em workspaces nao confiaveis.
 - **Consequencias:** maior seguranca por padrao, exigindo configuracao global para `baseUrl` e `model` dos provedores.
 - **Origem:** `package.json`, `CHANGELOG.md` v0.5.0, `README.md`.
 
