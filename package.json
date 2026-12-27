@@ -1,5 +1,5 @@
 {
-  "name": "codelensai",
+  "name": "codelens-ai",
   "version": "1.2.0",
   "displayName": "CodeLens AI",
   "description": "Ações de IA acima de cada função e classe (refatorar, documentar, testar, revisar) e mensagens de commit no padrão Conventional Commits. Use o Copilot ou a sua chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
@@ -29,35 +29,35 @@
   "contributes": {
     "commands": [
       {
-        "command": "codelensAi.run",
+        "command": "codelens-ai.run",
         "title": "CodeLens AI: Executar ação"
       },
       {
-        "command": "codelensAi.more",
+        "command": "codelens-ai.more",
         "title": "CodeLens AI: Mais ações"
       },
       {
-        "command": "codelensAi.pick",
+        "command": "codelens-ai.pick",
         "title": "CodeLens AI: Escolher ação para o símbolo atual"
       },
       {
-        "command": "codelensAi.selectModel",
+        "command": "codelens-ai.selectModel",
         "title": "CodeLens AI: Escolher modelo"
       },
       {
-        "command": "codelensAi.selectProvider",
+        "command": "codelens-ai.selectProvider",
         "title": "CodeLens AI: Escolher provedor de IA"
       },
       {
-        "command": "codelensAi.setApiKey",
+        "command": "codelens-ai.setApiKey",
         "title": "CodeLens AI: Definir chave de API"
       },
       {
-        "command": "codelensAi.clearApiKey",
+        "command": "codelens-ai.clearApiKey",
         "title": "CodeLens AI: Remover chave de API"
       },
       {
-        "command": "codelensAi.commit.generate",
+        "command": "codelens-ai.commit.generate",
         "title": "CodeLens AI: Gerar mensagem de commit",
         "icon": {
           "light": "assets/icon-dark.png",
@@ -65,28 +65,28 @@
         }
       },
       {
-        "command": "codelensAi.commit.editInstructions",
+        "command": "codelens-ai.commit.editInstructions",
         "title": "CodeLens AI: Criar/abrir instruções de commit do projeto"
       },
       {
-        "command": "codelensAi.commit.cancel",
+        "command": "codelens-ai.commit.cancel",
         "title": "CodeLens AI: Gerando commit… (clique para cancelar)",
         "icon": "$(loading~spin)"
       },
       {
-        "command": "codelensAi.commit.splitAll",
+        "command": "codelens-ai.commit.splitAll",
         "title": "CodeLens AI: Dividir alterações pendentes em commits (revisar e criar)"
       },
       {
-        "command": "codelensAi.commit.applyPlan",
+        "command": "codelens-ai.commit.applyPlan",
         "title": "CodeLens AI: Criar os commits do plano"
       },
       {
-        "command": "codelensAi.commit.discardPlan",
+        "command": "codelens-ai.commit.discardPlan",
         "title": "CodeLens AI: Descartar o plano de commits"
       },
       {
-        "command": "codelensAi.commit.prDescription",
+        "command": "codelens-ai.commit.prDescription",
         "title": "CodeLens AI: Gerar descrição de Pull Request / Release Notes"
       }
     ],
@@ -102,12 +102,12 @@
     "configuration": {
       "title": "CodeLens AI",
       "properties": {
-        "codelensAi.enabled": {
+        "codelens-ai.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Mostra o CodeLens acima de funções e classes."
         },
-        "codelensAi.applyMode": {
+        "codelens-ai.applyMode": {
           "type": "string",
           "enum": [
             "apply",
@@ -120,17 +120,17 @@
           ],
           "description": "O que fazer com o resultado gerado."
         },
-        "codelensAi.modelId": {
+        "codelens-ai.modelId": {
           "type": "string",
           "default": "",
           "description": "Modelo das ações diretas (via: direct, ex.: Documentar). Vazio = último modelo usado no chat do CodeLens AI; se não houver, pergunta uma vez na primeira ação direta e grava a escolha. Ações via chat sempre usam o modelo selecionado no chat. Comando: \"CodeLens AI: Escolher modelo\"."
         },
-        "codelensAi.fallbackToChat": {
+        "codelens-ai.fallbackToChat": {
           "type": "boolean",
           "default": false,
           "description": "(Provedor Copilot) Se a geração direta falhar, abre o chat automaticamente em vez de mostrar o erro com opções."
         },
-        "codelensAi.fallbackProvider": {
+        "codelens-ai.fallbackProvider": {
           "type": "string",
           "enum": [
             "",
@@ -145,17 +145,17 @@
           "default": "",
           "description": "Provedor secundário usado automaticamente se o principal falhar por cota (429/402), erro 5xx, rede ou timeout. Vazio = sem fallback."
         },
-        "codelensAi.fallbackModel": {
+        "codelens-ai.fallbackModel": {
           "type": "string",
           "default": "",
-          "description": "Modelo usado com codelensAi.fallbackProvider (vazio = modelo padrão do provedor de fallback)."
+          "description": "Modelo usado com codelens-ai.fallbackProvider (vazio = modelo padrão do provedor de fallback)."
         },
-        "codelensAi.chatCommand": {
+        "codelens-ai.chatCommand": {
           "type": "string",
           "default": "workbench.action.chat.open",
           "description": "Comando que abre o chat (usado nas ações do tipo chat e no fallback)."
         },
-        "codelensAi.symbolKinds": {
+        "codelens-ai.symbolKinds": {
           "type": "array",
           "items": {
             "type": "string",
@@ -178,7 +178,7 @@
           ],
           "description": "Tipos de símbolo que recebem CodeLens. \"Function\" inclui `const f = () => {}`; \"Method\" inclui métodos de `const X = { … }`; \"Object\" (opcional) põe o CodeLens no próprio objeto `const X = { … }`."
         },
-        "codelensAi.languages": {
+        "codelens-ai.languages": {
           "type": "array",
           "items": {
             "type": "string"
@@ -203,12 +203,12 @@
           ],
           "description": "Linguagens com CodeLens."
         },
-        "codelensAi.minLines": {
+        "codelens-ai.minLines": {
           "type": "number",
           "default": 3,
           "description": "Ignora símbolos com menos linhas que isso (evita ruído em getters/setters)."
         },
-        "codelensAi.actions": {
+        "codelens-ai.actions": {
           "type": "array",
           "description": "Ações exibidas. Variáveis no prompt: {{code}}, {{language}}, {{file}}, {{name}}.",
           "items": {
@@ -281,7 +281,7 @@
                   "ollama",
                   "custom"
                 ],
-                "description": "Provedor desta ação (padrão: codelensAi.provider)."
+                "description": "Provedor desta ação (padrão: codelens-ai.provider)."
               },
               "model": {
                 "type": "string",
@@ -397,7 +397,7 @@
             }
           ]
         },
-        "codelensAi.testFilePatterns": {
+        "codelens-ai.testFilePatterns": {
           "type": "array",
           "items": {
             "type": "string"
@@ -420,7 +420,7 @@
           ],
           "description": "Arquivos considerados código de teste. Neles, ações com \"hideInTests\": true (padrão: Testes) não aparecem. Atributos como [Fact], #[Test] e @test, e nomes como testFoo ou FooTest, também são reconhecidos fora desses arquivos."
         },
-        "codelensAi.provider": {
+        "codelens-ai.provider": {
           "type": "string",
           "default": "copilot",
           "enum": [
@@ -439,11 +439,11 @@
             "Gemini API pela rota compatível com OpenAI (chave própria). Ações sempre diretas.",
             "API do DeepSeek (chave própria). Ações sempre diretas.",
             "Modelo local via Ollama (sem chave; o código não sai da máquina). Ações sempre diretas.",
-            "Outro serviço compatível com OpenAI/Anthropic (OpenRouter, LM Studio, Azure…), configurado em codelensAi.providers.custom."
+            "Outro serviço compatível com OpenAI/Anthropic (OpenRouter, LM Studio, Azure…), configurado em codelens-ai.providers.custom."
           ],
           "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens AI: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor."
         },
-        "codelensAi.providers": {
+        "codelens-ai.providers": {
           "type": "object",
           "scope": "application",
           "default": {},
@@ -551,19 +551,19 @@
             }
           ]
         },
-        "codelensAi.maxTokens": {
+        "codelens-ai.maxTokens": {
           "type": "number",
           "default": 4096,
           "minimum": 256,
           "description": "Limite de tokens da resposta (provedor Anthropic e compatíveis com o protocolo dela). Nos compatíveis com OpenAI vale o limite do próprio provedor. Se a resposta for cortada, nada é aplicado."
         },
-        "codelensAi.timeoutSeconds": {
+        "codelens-ai.timeoutSeconds": {
           "type": "number",
           "default": 0,
           "minimum": 0,
           "description": "Tempo limite por chamada, em segundos. 0 = automático (120 s; 300 s no Ollama)."
         },
-        "codelensAi.explanationTarget": {
+        "codelens-ai.explanationTarget": {
           "type": "string",
           "enum": [
             "output",
@@ -578,12 +578,12 @@
           ],
           "description": "Onde mostrar a explicação do que mudou quando não há chat (provedores por API)."
         },
-        "codelensAi.explanationAutoOpen": {
+        "codelens-ai.explanationAutoOpen": {
           "type": "boolean",
           "default": false,
           "description": "Abre a explicação automaticamente. Desligado: aparece um aviso com o botão \"Ver explicação\"."
         },
-        "codelensAi.actionOverrides": {
+        "codelens-ai.actionOverrides": {
           "type": "object",
           "default": {},
           "description": "Troca o provedor e/ou o modelo de uma ação pelo id (refactor, harden, clean, doc, test, explain, review, optimize, security, modernize, split, custom), sem copiar a lista de ações. Em ações via chat do Copilot o modelo é o do chat; informar \"provider\" de outro serviço faz a ação rodar direto por API.",
@@ -622,7 +622,7 @@
             }
           ]
         },
-        "codelensAi.commit.language": {
+        "codelens-ai.commit.language": {
           "type": "string",
           "enum": [
             "pt-BR",
@@ -637,13 +637,13 @@
           ],
           "description": "Idioma do assunto e do corpo da mensagem. O tipo (feat, fix…) e o rodapé \"BREAKING CHANGE:\" ficam sempre em inglês, como pede o padrão."
         },
-        "codelensAi.commit.useEmoji": {
+        "codelens-ai.commit.useEmoji": {
           "type": "boolean",
           "default": true,
           "description": "Acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…). Este liga/desliga prevalece sobre qualquer pedido de emoji nas instruções: desligado, nenhum emoji sai na mensagem.",
-          "deprecationMessage": "Substituída por codelensAi.commit.emoji (auto, on ou off). Se você já definiu este valor, ele ainda é respeitado."
+          "deprecationMessage": "Substituída por codelens-ai.commit.emoji (auto, on ou off). Se você já definiu este valor, ele ainda é respeitado."
         },
-        "codelensAi.commit.emojiPosition": {
+        "codelens-ai.commit.emojiPosition": {
           "type": "string",
           "enum": [
             "afterColon",
@@ -656,7 +656,7 @@
           ],
           "description": "Onde o emoji aparece. No modo \"auto\", sem esta configuração explícita, copia a posição usada pelo histórico."
         },
-        "codelensAi.commit.body": {
+        "codelens-ai.commit.body": {
           "type": "string",
           "enum": [
             "auto",
@@ -666,29 +666,29 @@
           "default": "auto",
           "description": "Corpo da mensagem: só quando ajudar (auto), nunca ou sempre."
         },
-        "codelensAi.commit.instructions": {
+        "codelens-ai.commit.instructions": {
           "type": "string",
           "default": "",
           "editPresentation": "multilineText",
           "description": "Instruções extras para as mensagens (estilo, escopos permitidos, tickets…). Somam-se ao arquivo de instruções do projeto."
         },
-        "codelensAi.commit.instructionsFile": {
+        "codelens-ai.commit.instructionsFile": {
           "type": "string",
           "default": ".codelens-ai/commit.md",
           "description": "Arquivo de instruções do projeto, relativo à raiz do repositório (vale para a equipe toda). Só é lido em workspaces confiáveis. Comando: \"Criar/abrir instruções de commit do projeto\"."
         },
-        "codelensAi.commit.useRecentCommits": {
+        "codelens-ai.commit.useRecentCommits": {
           "type": "boolean",
           "default": true,
           "description": "Envia os assuntos dos últimos 10 commits para o modelo imitar o estilo do repositório."
         },
-        "codelensAi.commit.maxDiffChars": {
+        "codelens-ai.commit.maxDiffChars": {
           "type": "number",
           "default": 12000,
           "minimum": 2000,
           "description": "Limite de caracteres do diff enviado ao modelo. Lockfiles, binários e arquivos gerados nunca são enviados."
         },
-        "codelensAi.commit.provider": {
+        "codelens-ai.commit.provider": {
           "type": "string",
           "enum": [
             "",
@@ -703,19 +703,19 @@
           "default": "",
           "description": "Provedor só para mensagens de commit (vazio = o provedor principal). Um modelo barato costuma bastar."
         },
-        "codelensAi.commit.model": {
+        "codelens-ai.commit.model": {
           "type": "string",
           "default": "",
           "description": "Modelo só para mensagens de commit (vazio = o modelo do provedor)."
         },
-        "codelensAi.commit.maxAttempts": {
+        "codelens-ai.commit.maxAttempts": {
           "type": "number",
           "default": 3,
           "minimum": 1,
           "maximum": 5,
           "description": "Tentativas ao gerar a mensagem de commit em falhas passageiras (rede, tempo limite, erro 5xx, limite de taxa) ou resposta fora do formato."
         },
-        "codelensAi.commit.emoji": {
+        "codelens-ai.commit.emoji": {
           "type": "string",
           "enum": [
             "auto",
@@ -730,7 +730,7 @@
           ],
           "description": "Emoji na mensagem de commit. \"on\" e \"off\" prevalecem sobre qualquer pedido de emoji nas instruções."
         },
-        "codelensAi.commit.maxCommits": {
+        "codelens-ai.commit.maxCommits": {
           "type": "number",
           "default": 8,
           "minimum": 1,
@@ -742,65 +742,65 @@
     "menus": {
       "scm/title": [
         {
-          "command": "codelensAi.commit.generate",
-          "when": "scmProvider == git && !codelensAi.commit.busy",
+          "command": "codelens-ai.commit.generate",
+          "when": "scmProvider == git && !codelens-ai.commit.busy",
           "group": "navigation"
         },
         {
-          "command": "codelensAi.commit.cancel",
-          "when": "scmProvider == git && codelensAi.commit.busy",
+          "command": "codelens-ai.commit.cancel",
+          "when": "scmProvider == git && codelens-ai.commit.busy",
           "group": "navigation"
         },
         {
-          "command": "codelensAi.commit.splitAll",
+          "command": "codelens-ai.commit.splitAll",
           "when": "scmProvider == git",
           "group": "1_codelensai@1"
         },
         {
-          "command": "codelensAi.commit.editInstructions",
+          "command": "codelens-ai.commit.editInstructions",
           "when": "scmProvider == git",
           "group": "1_codelensai@2"
         },
         {
-          "command": "codelensAi.commit.prDescription",
+          "command": "codelens-ai.commit.prDescription",
           "when": "scmProvider == git",
           "group": "1_codelensai@3"
         }
       ],
       "commandPalette": [
         {
-          "command": "codelensAi.commit.cancel",
-          "when": "codelensAi.commit.busy"
+          "command": "codelens-ai.commit.cancel",
+          "when": "codelens-ai.commit.busy"
         },
         {
-          "command": "codelensAi.commit.applyPlan",
+          "command": "codelens-ai.commit.applyPlan",
           "when": "false"
         },
         {
-          "command": "codelensAi.commit.discardPlan",
+          "command": "codelens-ai.commit.discardPlan",
           "when": "false"
         }
       ],
       "scm/inputBox": [
         {
-          "command": "codelensAi.commit.generate",
-          "when": "scmProvider == git && !codelensAi.commit.busy",
+          "command": "codelens-ai.commit.generate",
+          "when": "scmProvider == git && !codelens-ai.commit.busy",
           "group": "navigation"
         },
         {
-          "command": "codelensAi.commit.cancel",
-          "when": "scmProvider == git && codelensAi.commit.busy",
+          "command": "codelens-ai.commit.cancel",
+          "when": "scmProvider == git && codelens-ai.commit.busy",
           "group": "navigation"
         }
       ],
       "scm/resourceGroup/context": [
         {
-          "command": "codelensAi.commit.generate",
+          "command": "codelens-ai.commit.generate",
           "when": "scmProvider == git && scmResourceGroup != merge",
           "group": "2_codelensai@1"
         },
         {
-          "command": "codelensAi.commit.splitAll",
+          "command": "codelens-ai.commit.splitAll",
           "when": "scmProvider == git && scmResourceGroup != merge",
           "group": "2_codelensai@2"
         }
@@ -836,13 +836,13 @@
       "supported": "limited",
       "description": "Em workspaces não confiáveis, provedor e ações não podem ser definidos pelo projeto.",
       "restrictedConfigurations": [
-        "codelensAi.provider",
-        "codelensAi.fallbackProvider",
-        "codelensAi.fallbackModel",
-        "codelensAi.actions",
-        "codelensAi.actionOverrides",
-        "codelensAi.commit.provider",
-        "codelensAi.commit.model"
+        "codelens-ai.provider",
+        "codelens-ai.fallbackProvider",
+        "codelens-ai.fallbackModel",
+        "codelens-ai.actions",
+        "codelens-ai.actionOverrides",
+        "codelens-ai.commit.provider",
+        "codelens-ai.commit.model"
       ]
     }
   },
