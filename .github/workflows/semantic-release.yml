@@ -1,13 +1,10 @@
 name: "Semantic Release"
 
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '.github/**'
-      - '*.md'
-      - '**/*.md'
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
 
   workflow_dispatch:
     inputs:
@@ -36,6 +33,7 @@ env:
 jobs:
   release:
     name: "⚡ Release"
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     uses: heliomarpm/reusable-workflows/.github/workflows/cd-semantic-release.yml@main
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
