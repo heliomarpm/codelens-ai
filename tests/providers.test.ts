@@ -125,6 +125,7 @@ describe("providers", () => {
 		expect(isTransientError(new ProviderError("500", "http", 500))).toBe(true);
 		expect(isTransientError(new ProviderError("400", "http", 400))).toBe(false);
 		expect(isTransientError(new ProviderError("429", "quota", 429))).toBe(true);
+		expect(isTransientError(new ProviderError("Quota exceeded for metric free_tier_requests per day", "quota", 429))).toBe(false);
 		expect(isTransientError(new ProviderError("402", "quota", 402))).toBe(false);
 		expect(isTransientError(new ProviderError("auth", "auth", 401))).toBe(false);
 		expect(isTransientError(new Error("ECONNRESET"))).toBe(true);

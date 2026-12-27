@@ -238,12 +238,16 @@ export async function listModels(target: ProviderTarget, opts: RequestOptions = 
 	return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
 }
 
-/** Falhas que valem uma nova tentativa (rede, tempo limite, 5xx, 429). Chave, modelo, saldo e cota não. */
+/** Falhas que valem uma nova tentativa (rede, tempo limite, 5xx, 429 passageiro de taxa). Cota diária, chave, modelo e saldo não. */
 export function isTransientError(err: unknown): boolean {
 	if (err instanceof ProviderError) {
 		if (err.code === "network" || err.code === "timeout") return true;
 		if (err.code === "http") return err.status === undefined || err.status >= 500;
-		if (err.code === "quota") return err.status === 429;
+		if (err.code === "quota") {
+			// HTTP 429 de cota diária / plano / billing não se resolve em poucos segundos.
+			if (err.status !== 429) return false;
+			return !/per day|daily|free_tier|quota exceeded|check your plan|billing/i.test(err.message);
+		}
 
 		return false;
 	}
