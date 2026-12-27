@@ -1,16 +1,15 @@
 # Backlog de Tarefas (`TASKS.md`)
 
-> Atualizado em: 2026-12-27 · Progresso: 68% (11/16 concluídas)
+> Atualizado em: 2026-12-27 · Progresso: 75% (12/16 concluídas)
 
 ## Fila de implementação (pendentes)
 
 | Ordem | ID      | Tarefa                                                                  | Prioridade |
 | :---: | :------ | :---------------------------------------------------------------------- | :--------: |
-|   1   | `T-015` | Adicionar presets de provedores com API gratuita (OpenAI-compatíveis)   |     P3     |
-|   2   | `T-012` | Salvar histórico e reutilização da última mensagem de commit            |     P3     |
-|   3   | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande   |     P3     |
-|   4   | `T-011` | Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action) |     P3     |
-|   5   | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli`          |     P3     |
+|   1   | `T-012` | Salvar histórico e reutilização da última mensagem de commit            |     P3     |
+|   2   | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande   |     P3     |
+|   3   | `T-011` | Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action) |     P3     |
+|   4   | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli`          |     P3     |
 
 ## P1 — Alta
 
@@ -98,11 +97,12 @@
   - **Motivo:** validar `activate()`, registro dos comandos `codelensAi.*` no `package.json` real e geração de CodeLens em fixture TypeScript com host real do VS Code (rodando sob demanda ou no CI via `xvfb-run`).
   - **Referencia:** [PRD.md](./PRD.md), [TESTING.md](./TESTING.md), [package.json](../package.json)
 
-- [ ] **T-015 · Adicionar presets de provedores com API gratuita (OpenAI-compatíveis)**
+- [x] **T-015 · Adicionar presets de provedores com API gratuita (OpenAI-compatíveis)**
   - **Origem:** `manual`
   - **Motivo:** ampliar as alternativas nativas sem depender apenas do Gemini Free Tier (ex.: **Groq**, **OpenRouter** com modelos `:free`, **Cerebras**, **Mistral**, **GitHub Models** e/ou **LM Studio** local).
   - **Referencia:** [src/utils/providers.ts](../src/utils/providers.ts), [src/core/config.ts](../src/core/config.ts), [package.json](../package.json), [README.md](../README.md), [README.pt-Br.md](../README.pt-Br.md)
   - **Criterio de aceite (DoD):** novos presets adicionados em `PRESETS` (todos HTTPS ou `localhost`), enums atualizados em `package.json` (`provider`, `fallbackProvider`, `commit.provider`, `providers`, `actions`, `actionOverrides`), testes unitários cobrindo os novos presets em `tests/providers.test.ts` e `npm run test` / `npm run build` verdes.
+  - **Evidencia:** adicionados `groq`, `openrouter`, `cerebras`, `mistral` e `codestral` em `PRESETS`, `package.json`, `README.md`, `README.pt-Br.md` e `tests/providers.test.ts`; `npm run test` (17/17 arquivos, 86 testes), `typecheck` e `build` verdes.
 
 - [x] **T-016 · Documentar provedores suportados e ações disponíveis nos READMEs**
   - **Origem:** `manual`
