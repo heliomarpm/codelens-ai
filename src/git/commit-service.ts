@@ -12,7 +12,7 @@ import { acquireRepository, type GitRepository } from "./client";
 const COMMIT_TEMPLATE = `# Instruções de commit deste projeto
 
 Estas regras são somadas às configurações do CodeLens AI e prevalecem sobre o estilo padrão.
-O emoji e o idioma são controlados por \`codelensAi.commit.emoji\` e \`codelensAi.commit.language\`.
+O emoji e o idioma são controlados por \`codelens-ai.commit.emoji\` e \`codelens-ai.commit.language\`.
 
 **Commits atômicos**: uma mudança lógica coesa por commit. Não misture refatoração, formatação e regra de negócio no mesmo commit; isso impede cherry-pick e rollback seguros.
 
@@ -38,7 +38,7 @@ Closes #142
 
 let commitCts: vscode.CancellationTokenSource | undefined;
 
-export const setBusyContext = (busy: boolean) => vscode.commands.executeCommand("setContext", "codelensAi.commit.busy", busy);
+export const setBusyContext = (busy: boolean) => vscode.commands.executeCommand("setContext", "codelens-ai.commit.busy", busy);
 
 /** Só uma geração de commit por vez; enquanto roda, o ícone do botão gira e o clique cancela. */
 export async function withCommitBusy<T>(fn: (token: vscode.CancellationToken) => Thenable<T>): Promise<T | undefined> {

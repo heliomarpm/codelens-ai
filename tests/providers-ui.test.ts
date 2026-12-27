@@ -127,15 +127,15 @@ import * as vscode from "vscode";
 import { initRuntime } from "../src/core/runtime";
 import type { Job } from "../src/core/types";
 import {
-	clearApiKey,
-	ensureProviderReady,
-	executeApiGeneration,
-	readyOrChoose,
-	runApi,
-	selectApiModel,
-	selectProvider,
-	setApiKey,
-	updateStatusBar,
+    clearApiKey,
+    ensureProviderReady,
+    executeApiGeneration,
+    readyOrChoose,
+    runApi,
+    selectApiModel,
+    selectProvider,
+    setApiKey,
+    updateStatusBar,
 } from "../src/execution/providers-ui";
 
 function setupRuntime() {
@@ -224,7 +224,7 @@ describe("execution/providers-ui", () => {
 	it("setApiKey e clearApiKey gravam e removem chaves no SecretStorage", async () => {
 		inputBoxQueue = ["  sk-test-123  "];
 		expect(await setApiKey("openai")).toBe("sk-test-123");
-		expect(secretsStore.get("codelensAi.apiKey.openai")).toBe("sk-test-123");
+		expect(secretsStore.get("codelens-ai.apiKey.openai")).toBe("sk-test-123");
 
 		// setApiKey sem id abre pickApiProvider
 		quickPickQueue = [{ id: "anthropic" }];
@@ -233,7 +233,7 @@ describe("execution/providers-ui", () => {
 
 		quickPickQueue = [{ id: "openai" }];
 		await clearApiKey();
-		expect(secretsStore.has("codelensAi.apiKey.openai")).toBe(false);
+		expect(secretsStore.has("codelens-ai.apiKey.openai")).toBe(false);
 	});
 
 	it("ensureProviderReady e readyOrChoose cobrem copilot, custom e ollama", async () => {
@@ -279,7 +279,7 @@ describe("execution/providers-ui", () => {
 	});
 
 	it("selectApiModel lista modelos e lida com falha na listagem", async () => {
-		secretsStore.set("codelensAi.apiKey.openai", "sk-ok");
+		secretsStore.set("codelens-ai.apiKey.openai", "sk-ok");
 		quickPickQueue = ["model-a"];
 		expect(await selectApiModel("openai")).toBe("model-a");
 
@@ -292,7 +292,7 @@ describe("execution/providers-ui", () => {
 
 	it("executeApiGeneration e runApi cobrem replace, explain, newFile, vazio e erro", async () => {
 		configValues.set("providers", { openai: { model: "gpt-4o" } });
-		secretsStore.set("codelensAi.apiKey.openai", "sk-ok");
+		secretsStore.set("codelens-ai.apiKey.openai", "sk-ok");
 		fetchMock = async () => ({
 			ok: true,
 			status: 200,
@@ -341,12 +341,12 @@ describe("execution/providers-ui", () => {
 		inputBoxQueue = [undefined];
 		expect(await selectApiModel("openai")).toBeUndefined();
 
-		secretsStore.set("codelensAi.apiKey.openai", "sk-ok");
+		secretsStore.set("codelens-ai.apiKey.openai", "sk-ok");
 		quickPickQueue = [undefined];
 		expect(await executeApiGeneration("openai", "hi", { title: "T" })).toBeUndefined();
 
 		configValues.set("providers", { openai: { model: "gpt-4o" } });
-		secretsStore.delete("codelensAi.apiKey.openai");
+		secretsStore.delete("codelens-ai.apiKey.openai");
 		inputBoxQueue = [undefined];
 		expect(await executeApiGeneration("openai", "hi", { title: "T" })).toBeUndefined();
 	});
@@ -355,7 +355,7 @@ describe("execution/providers-ui", () => {
 		configValues.set("providers", { openai: { model: "gpt-4o" }, ollama: { model: "qwen2.5-coder" } });
 		configValues.set("fallbackProvider", "ollama");
 		configValues.set("fallbackModel", "qwen2.5-coder");
-		secretsStore.set("codelensAi.apiKey.openai", "sk-ok");
+		secretsStore.set("codelens-ai.apiKey.openai", "sk-ok");
 
 		let callCount = 0;
 		fetchMock = async (url: string) => {

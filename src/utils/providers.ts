@@ -212,7 +212,7 @@ export async function generate(call: ProviderCall, prompt: string, opts: Request
 	const { text, truncated } = parseResponse(call.protocol, data);
 	if (truncated)
 		throw new ProviderError(
-			'A resposta foi cortada pelo limite de tokens, então nada foi aplicado. Aumente "codelensAi.maxTokens" (ou use um modelo com saída maior).',
+			'A resposta foi cortada pelo limite de tokens, então nada foi aplicado. Aumente "codelens-ai.maxTokens" (ou use um modelo com saída maior).',
 			"truncated"
 		);
 	if (!text.trim()) throw new ProviderError("O modelo devolveu uma resposta vazia.", "http");

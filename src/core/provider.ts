@@ -58,7 +58,7 @@ function appendSymbolLenses(ctx: LensContext, symbol: vscode.DocumentSymbol, sig
 			new vscode.CodeLens(at, {
 				title: a.title,
 				tooltip: `${a.title}: ${symbol.name}`,
-				command: "codelensAi.run",
+				command: "codelens-ai.run",
 				arguments: [ctx.doc.uri, sig, symbol.range.end.line, symbol.name, a.id],
 			})
 		);
@@ -69,7 +69,7 @@ function appendSymbolLenses(ctx: LensContext, symbol: vscode.DocumentSymbol, sig
 			new vscode.CodeLens(at, {
 				title: "Mais…",
 				tooltip: extra.map((x) => x.title).join(" · "),
-				command: "codelensAi.more",
+				command: "codelens-ai.more",
 				arguments: [ctx.doc.uri, sig, symbol.range.end.line, symbol.name],
 			})
 		);

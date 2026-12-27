@@ -169,11 +169,11 @@ describe("extension", () => {
 	it("activate registra todos os comandos com e sem chat API e deactivate executa sem erro", () => {
 		const ctx1 = makeContext();
 		activate(ctx1);
-		expect(registeredCommands.has("codelensAi.run")).toBe(true);
-		expect(registeredCommands.has("codelensAi.more")).toBe(true);
-		expect(registeredCommands.has("codelensAi.pick")).toBe(true);
-		expect(registeredCommands.has("codelensAi.selectModel")).toBe(true);
-		expect(registeredCommands.has("codelensAi.commit.generate")).toBe(true);
+		expect(registeredCommands.has("codelens-ai.run")).toBe(true);
+		expect(registeredCommands.has("codelens-ai.more")).toBe(true);
+		expect(registeredCommands.has("codelens-ai.pick")).toBe(true);
+		expect(registeredCommands.has("codelens-ai.selectModel")).toBe(true);
+		expect(registeredCommands.has("codelens-ai.commit.generate")).toBe(true);
 
 		configChangeListener?.({ affectsConfiguration: (s) => s === "codelensAi" });
 
@@ -185,7 +185,7 @@ describe("extension", () => {
 
 	it("run avisa ação inexistente, exige input quando há {{input}} e despacha chat", async () => {
 		activate(makeContext());
-		const run = registeredCommands.get("codelensAi.run")!;
+		const run = registeredCommands.get("codelens-ai.run")!;
 		await run({ path: "/src/foo.ts" }, 0, 2, "foo", "inexistente");
 		expect(warningMessages[0]).toContain("não encontrada");
 
@@ -198,12 +198,12 @@ describe("extension", () => {
 
 	it("more e pick selecionam ação e símbolo; selectModel delega para copilot", async () => {
 		activate(makeContext());
-		const more = registeredCommands.get("codelensAi.more")!;
+		const more = registeredCommands.get("codelens-ai.more")!;
 		quickPickResult = { label: "Livre", id: "custom" };
 		inputBoxResult = "melhorar";
 		await more({ path: "/src/foo.ts" }, 0, 2, "foo");
 
-		const pick = registeredCommands.get("codelensAi.pick")!;
+		const pick = registeredCommands.get("codelens-ai.pick")!;
 		await pick(); // sem editor ativo
 
 		activeEditor = {
@@ -225,7 +225,7 @@ describe("extension", () => {
 		quickPickResult = { label: "Explicar", id: "explain" };
 		await pick();
 
-		const selectModel = registeredCommands.get("codelensAi.selectModel")!;
+		const selectModel = registeredCommands.get("codelens-ai.selectModel")!;
 		expect(await selectModel()).toBe(false);
 
 		// dispatch via API, via chat (hasChatParticipant = true) e via direct (hasChatParticipant = false)
@@ -234,14 +234,14 @@ describe("extension", () => {
 			{ id: "doc", title: "Doc", type: "doc", via: "direct", prompt: "D {{code}}" },
 			{ id: "apiAct", title: "API", type: "replace", provider: "ollama", model: "llama3", prompt: "A {{code}}" },
 		]);
-		const run = registeredCommands.get("codelensAi.run")!;
+		const run = registeredCommands.get("codelens-ai.run")!;
 		await run({ path: "/src/foo.ts" }, 0, 2, "foo", "apiAct");
 		await run({ path: "/src/foo.ts" }, 0, 2, "foo", "rep");
 		await run({ path: "/src/foo.ts" }, 0, 2, "foo", "doc");
 
 		// callback setApiKey, commit.generate e mudança de configuração não relacionada
-		await registeredCommands.get("codelensAi.setApiKey")?.();
-		await registeredCommands.get("codelensAi.commit.generate")?.();
+		await registeredCommands.get("codelens-ai.setApiKey")?.();
+		await registeredCommands.get("codelens-ai.commit.generate")?.();
 		configChangeListener?.({ affectsConfiguration: () => false });
 	});
 });

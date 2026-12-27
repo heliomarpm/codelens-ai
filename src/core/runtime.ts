@@ -13,7 +13,7 @@ let runtime: RuntimeState | undefined;
 export function initRuntime(context: vscode.ExtensionContext): RuntimeState {
 	const expl = vscode.window.createOutputChannel("CodeLens AI · Explicações");
 	const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
-	statusItem.command = "codelensAi.selectProvider";
+	statusItem.command = "codelens-ai.selectProvider";
 	const out = vscode.window.createOutputChannel("CodeLens AI");
 	context.subscriptions.push(expl, statusItem, out);
 	runtime = { state: context.globalState, secrets: context.secrets, out, expl, statusItem };

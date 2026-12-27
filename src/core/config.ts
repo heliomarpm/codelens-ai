@@ -12,7 +12,7 @@ export const PROVIDER_LABEL: Record<ProviderChoice, string> = {
 
 export const API_IDS = Object.keys(providers.PRESETS) as providers.ApiProviderId[];
 
-export const secretKey = (id: providers.ApiProviderId) => `codelensAi.apiKey.${id}`;
+export const secretKey = (id: providers.ApiProviderId) => `codelens-ai.apiKey.${id}`;
 
 export function activeActions(): LensAction[] {
 	// actionOverrides: troca provedor/modelo de uma ação pelo id, sem copiar a lista inteira de ações.
@@ -66,7 +66,7 @@ export function timeoutFor(id: providers.ApiProviderId): number {
 	return (s > 0 ? s : id === "ollama" ? 300 : 120) * 1000;
 }
 
-/** Traz para codelensAi.* as configurações personalizadas de versões antigas (cleanLens.*). */
+/** Traz para codelens-ai.* as configurações personalizadas de versões antigas (cleanLens.*). */
 export async function migrateOldSettings(context: vscode.ExtensionContext): Promise<void> {
 	if (context.globalState.get("migratedFromCleanLens")) return;
 	try {
