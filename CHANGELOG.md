@@ -5,6 +5,13 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
+# [1.1.0](https://github.com/heliomarpm/codelens-ai/compare/v1.0.0...v1.1.0) (2026-12-27)
+
+
+### Features
+
+* **core:** ✨ adicionar suporte a fallback automático de provedores de IA ([2afbe03](https://github.com/heliomarpm/codelens-ai/commit/2afbe038bb462e06f5efcd7b8470c565aa88a50e))
+
 # 1.0.0 (2026-12-27)
 
 
