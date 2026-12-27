@@ -5,6 +5,13 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
+# [1.2.0](https://github.com/heliomarpm/codelens-ai/compare/v1.1.0...v1.2.0) (2026-12-27)
+
+
+### Features
+
+* **pr:** ✨ adicionar comando e serviço de geração de descrição de Pull Request ([881c7dd](https://github.com/heliomarpm/codelens-ai/commit/881c7dda5ec8bad4afbc52ca74a272ed0aa9f10e))
+
 # [1.1.0](https://github.com/heliomarpm/codelens-ai/compare/v1.0.0...v1.1.0) (2026-12-27)
 
 
