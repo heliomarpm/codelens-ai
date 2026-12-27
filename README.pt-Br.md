@@ -6,9 +6,9 @@
     Codelens AI <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
 
-  [![CodeFactor][url-codefactor-badge]][url-codefactor]
-  [![Test][url-test-badge]][url-test]
-  [![License][url-license-badge]][url-license]
+[![CodeFactor][url-codefactor-badge]][url-codefactor]
+[![Test][url-test-badge]][url-test]
+[![License][url-license-badge]][url-license]
 
 </div>
 
@@ -25,8 +25,8 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 
 ## Prévia
 
-| Ações CodeLens na linha | Mensagens de commit no Source Control |
-| :---: | :---: |
+|                   Ações CodeLens na linha                    |                  Mensagens de commit no Source Control                  |
+| :----------------------------------------------------------: | :---------------------------------------------------------------------: |
 | ![Ações CodeLens na linha](./assets/screenshot-codelens.jpg) | ![Mensagem de commit no Source Control](./assets/screenshot-commit.jpg) |
 
 ## Início rápido
@@ -40,11 +40,11 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 - VS Code 1.95 ou superior (ou um fork compatível). **GitHub Copilot é opcional**: sem ele, use um provedor por API.
 - Uma extensão da linguagem que forneça _document symbols_ (ex.: C# Dev Kit para C#, PHP IntelliSense/Intelephense para PHP).
 - Linguagens no CodeLens por padrão: C#, TypeScript/JavaScript (e React), PHP, Python, Java, Go, Rust, Vue, Kotlin, Swift, Dart, C e C++
-  (`codelensAi.languages`). A documentação (Documentar) reconhece `/** */`, `///` e docstrings de Python.
+  (`codelens-ai.languages`). A documentação (Documentar) reconhece `/** */`, `///` e docstrings de Python.
 
 **TypeScript/JavaScript:** os botões também aparecem nos métodos de objetos (`export const To = { método() {} }`),
 em funções de constantes (`const f = () => {}`) e em funções-propriedade (`foo: () => {}`).
-Para ter os botões no próprio objeto (como numa classe), inclua `"Object"` em `codelensAi.symbolKinds`.
+Para ter os botões no próprio objeto (como numa classe), inclua `"Object"` em `codelens-ai.symbolKinds`.
 
 ## Segurança, privacidade e telemetria
 
@@ -66,22 +66,22 @@ Na linha: **Refatorar · Otimizar · Clean Code · Documentar · Testes · Mais�
 Em **Mais…**: Explicar, Revisar, Reforçar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
 (abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
 
-| Ação (ID) | Onde | Para que serve | Por que / quando usar |
-| --- | --- | --- | --- |
-| **Refatorar** (`refactor`) | Na linha | Reorganiza a estrutura do código sem alterar o comportamento externo | Quando a função funciona, mas está difícil de ler, duplicada ou muito acoplada; melhora a manutenção |
-| **Otimizar** (`optimize`) | Na linha | Melhora eficiência de algoritmo, uso de memória ou trabalho redundante | Ao identificar loops lentos, alocações desnecessárias ou cálculos/consultas repetidas |
-| **Clean Code** (`clean`) | Na linha | Aplica boas práticas (nomes claros, blocos menores, retornos antecipados) | Antes de abrir um PR ou ao limpar código legado verboso ou confuso |
-| **Documentar** (`doc`) | Na linha | Gera ou atualiza comentários de documentação (`/** */`, `///`, docstrings Python) | Em APIs públicas, assinaturas complexas ou projetos que dependem de IntelliSense/docs geradas |
-| **Testes** (`test`) | Na linha | Gera testes unitários cobrindo casos principais e de borda | Logo após criar ou alterar lógica para evitar regressões e ampliar cobertura |
-| **Explicar** (`explain`) | Mais… | Explica passo a passo o que o trecho selecionado faz | Ao conhecer código novo no projeto ou entender lógica legada complexa |
-| **Revisar** (`review`) | Mais… | Faz um code review rápido apontando bugs, code smells e melhorias | Antes de commitar ou enviar um PR para capturar problemas cedo |
-| **Reforçar** (`harden`) | Mais… | Adiciona validações, tratamento de erros e checagens de borda | Em funções que lidam com entradas externas, I/O, valores nulos ou caminhos de falha |
-| **Segurança** (`security`) | Mais… | Revisa vulnerabilidades (injeção, falhas de auth, uso inseguro de dados) | Em autenticação, handlers de API, parsers, SQL/arquivos ou fluxos com dados sensíveis |
-| **Tipar/Modernizar** (`modernize`) | Mais… | Adiciona tipagem mais rígida e atualiza o código para recursos modernos da linguagem | Ao migrar código legado (ex.: JS → TS, sintaxe antiga) ou reforçar segurança de tipos |
-| **Dividir método** (`split`) | Mais… | Quebra uma função longa em funções auxiliares menores e coesas | Quando um método assume responsabilidades demais ou fica difícil de testar isoladamente |
-| **Instrução livre** (`custom`) | Mais… | Executa um prompt digitado por você (usando `{{input}}`) no símbolo selecionado | Para tarefas pontuais não cobertas pelas ações padrão |
+| Ação (ID)                          | Onde     | Para que serve                                                                       | Por que / quando usar                                                                                |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| **Refatorar** (`refactor`)         | Na linha | Reorganiza a estrutura do código sem alterar o comportamento externo                 | Quando a função funciona, mas está difícil de ler, duplicada ou muito acoplada; melhora a manutenção |
+| **Otimizar** (`optimize`)          | Na linha | Melhora eficiência de algoritmo, uso de memória ou trabalho redundante               | Ao identificar loops lentos, alocações desnecessárias ou cálculos/consultas repetidas                |
+| **Clean Code** (`clean`)           | Na linha | Aplica boas práticas (nomes claros, blocos menores, retornos antecipados)            | Antes de abrir um PR ou ao limpar código legado verboso ou confuso                                   |
+| **Documentar** (`doc`)             | Na linha | Gera ou atualiza comentários de documentação (`/** */`, `///`, docstrings Python)    | Em APIs públicas, assinaturas complexas ou projetos que dependem de IntelliSense/docs geradas        |
+| **Testes** (`test`)                | Na linha | Gera testes unitários cobrindo casos principais e de borda                           | Logo após criar ou alterar lógica para evitar regressões e ampliar cobertura                         |
+| **Explicar** (`explain`)           | Mais…    | Explica passo a passo o que o trecho selecionado faz                                 | Ao conhecer código novo no projeto ou entender lógica legada complexa                                |
+| **Revisar** (`review`)             | Mais…    | Faz um code review rápido apontando bugs, code smells e melhorias                    | Antes de commitar ou enviar um PR para capturar problemas cedo                                       |
+| **Reforçar** (`harden`)            | Mais…    | Adiciona validações, tratamento de erros e checagens de borda                        | Em funções que lidam com entradas externas, I/O, valores nulos ou caminhos de falha                  |
+| **Segurança** (`security`)         | Mais…    | Revisa vulnerabilidades (injeção, falhas de auth, uso inseguro de dados)             | Em autenticação, handlers de API, parsers, SQL/arquivos ou fluxos com dados sensíveis                |
+| **Tipar/Modernizar** (`modernize`) | Mais…    | Adiciona tipagem mais rígida e atualiza o código para recursos modernos da linguagem | Ao migrar código legado (ex.: JS → TS, sintaxe antiga) ou reforçar segurança de tipos                |
+| **Dividir método** (`split`)       | Mais…    | Quebra uma função longa em funções auxiliares menores e coesas                       | Quando um método assume responsabilidades demais ou fica difícil de testar isoladamente              |
+| **Instrução livre** (`custom`)     | Mais…    | Executa um prompt digitado por você (usando `{{input}}`) no símbolo selecionado      | Para tarefas pontuais não cobertas pelas ações padrão                                                |
 
-**Em código de teste** (arquivos que casam com `codelensAi.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
+**Em código de teste** (arquivos que casam com `codelens-ai.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
 ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hideInTests": true` em qualquer outra ação para o
 mesmo efeito. O comando por teclado (**Escolher ação para o símbolo atual**) continua listando tudo.
 
@@ -107,40 +107,40 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
 ```
 
 - **Padrão:** `tipo(escopo): assunto`, com corpo opcional e rodapé. O tipo e `BREAKING CHANGE:` ficam em inglês; o resto, no idioma
-  de `codelensAi.commit.language` (`pt-BR` por padrão, `en` ou `auto`, que copia o idioma dos últimos commits).
+  de `codelens-ai.commit.language` (`pt-BR` por padrão, `en` ou `auto`, que copia o idioma dos últimos commits).
 - **Breaking change:** detectada pelo modelo (API pública removida/renomeada, assinatura alterada, configuração removida,
   migração destrutiva). A mensagem recebe o `!` e o rodapé `BREAKING CHANGE:`.
-- **Emoji:** `codelensAi.commit.emoji` (`auto` | `on` | `off`, padrão `auto`) ativa emoji só se os últimos commits já usam, copiando a posição. A opção legada `codelensAi.commit.useEmoji` ainda é respeitada se estiver definida. Os modos `on` e `off` **prevalecem sobre as instruções**. Por padrão o emoji vem depois dos dois pontos (`feat: ✨ …`), o que mantém commitlint e semantic-release funcionando. `emojiPosition: "beforeType"` usa o estilo gitmoji.
-- **Dividir em commits atômicos:** o comando **CodeLens AI: Dividir alterações pendentes em commits (revisar e criar)** (`codelensAi.commit.splitAll`) propõe vários commits atômicos em um plano Markdown editável. Revise, reordene, edite mensagens e clique em **Criar commits** no topo do arquivo (arquivos de segredo como `.env` e chaves nunca são incluídos automaticamente).
-- **Descrição de Pull Request / Release Notes:** o comando **CodeLens AI: Gerar descrição de Pull Request / Release Notes** (`codelensAi.commit.prDescription`) compara uma branch ou tag base com `HEAD` (`git log --no-merges` + `git diff --stat`) e abre um rascunho em Markdown pronto para copiar (também disponível no menu `...` do Source Control).
-- **Instruções:** `codelensAi.commit.instructions` (texto) e o arquivo `.codelens-ai/commit.md` do repositório (para a equipe toda;
+- **Emoji:** `codelens-ai.commit.emoji` (`auto` | `on` | `off`, padrão `auto`) ativa emoji só se os últimos commits já usam, copiando a posição. A opção legada `codelens-ai.commit.useEmoji` ainda é respeitada se estiver definida. Os modos `on` e `off` **prevalecem sobre as instruções**. Por padrão o emoji vem depois dos dois pontos (`feat: ✨ …`), o que mantém commitlint e semantic-release funcionando. `emojiPosition: "beforeType"` usa o estilo gitmoji.
+- **Dividir em commits atômicos:** o comando **CodeLens AI: Dividir alterações pendentes em commits (revisar e criar)** (`codelens-ai.commit.splitAll`) propõe vários commits atômicos em um plano Markdown editável. Revise, reordene, edite mensagens e clique em **Criar commits** no topo do arquivo (arquivos de segredo como `.env` e chaves nunca são incluídos automaticamente).
+- **Descrição de Pull Request / Release Notes:** o comando **CodeLens AI: Gerar descrição de Pull Request / Release Notes** (`codelens-ai.commit.prDescription`) compara uma branch ou tag base com `HEAD` (`git log --no-merges` + `git diff --stat`) e abre um rascunho em Markdown pronto para copiar (também disponível no menu `...` do Source Control).
+- **Instruções:** `codelens-ai.commit.instructions` (texto) e o arquivo `.codelens-ai/commit.md` do repositório (para a equipe toda;
   comando **Criar/abrir instruções de commit do projeto**). Elas somam-se às regras do padrão.
-- **Provedor próprio:** `codelensAi.commit.provider` e `commit.model` permitem usar um modelo mais barato só para commits.
+- **Provedor próprio:** `codelens-ai.commit.provider` e `commit.model` permitem usar um modelo mais barato só para commits.
 - **O que é enviado ao modelo:** resumo e diff dos arquivos (com limite de tamanho; lockfiles, binários e arquivos gerados ficam
   de fora), nome da branch e os últimos 10 assuntos de commit. Com provedor por API, isso vai para o provedor escolhido.
 
 ## Provedores de IA
 
-`codelensAi.provider` (comando **CodeLens AI: Escolher provedor de IA**, global ou por workspace):
+`codelens-ai.provider` (comando **CodeLens AI: Escolher provedor de IA**, global ou por workspace):
 
-| Provedor (ID)                | Chave    | Protocolo          | URL base padrão / Observação                                         |
-| ---------------------------- | -------- | ------------------ | -------------------------------------------------------------------- |
-| **GitHub Copilot** (`copilot`, padrão) | não | VS Code LM API | `via: chat` usa o modelo do chat e explica no chat |
-| **Anthropic** (`anthropic`)  | sim      | Messages (nativo)  | `https://api.anthropic.com`                                          |
-| **OpenAI** (`openai`)        | sim      | OpenAI-compatível  | `https://api.openai.com/v1`                                          |
-| **Gemini API** (`gemini`)    | sim      | OpenAI-compatível  | `https://generativelanguage.googleapis.com/v1beta/openai/`           |
-| **DeepSeek** (`deepseek`)    | sim      | OpenAI-compatível  | `https://api.deepseek.com`                                           |
-| **Ollama** (`ollama`)        | não      | OpenAI-compatível  | `http://localhost:11434/v1` — local, o código não sai da máquina     |
-| **Outro** (`custom`)         | opcional | OpenAI-compatível  | Configurado em `codelensAi.providers.custom` (OpenRouter, LM Studio, Azure…) |
+| Provedor (ID)                          | Chave    | Protocolo         | URL base padrão / Observação                                                  |
+| -------------------------------------- | -------- | ----------------- | ----------------------------------------------------------------------------- |
+| **GitHub Copilot** (`copilot`, padrão) | não      | VS Code LM API    | `via: chat` usa o modelo do chat e explica no chat                            |
+| **Anthropic** (`anthropic`)            | sim      | Messages (nativo) | `https://api.anthropic.com`                                                   |
+| **OpenAI** (`openai`)                  | sim      | OpenAI-compatível | `https://api.openai.com/v1`                                                   |
+| **Gemini API** (`gemini`)              | sim      | OpenAI-compatível | `https://generativelanguage.googleapis.com/v1beta/openai/`                    |
+| **DeepSeek** (`deepseek`)              | sim      | OpenAI-compatível | `https://api.deepseek.com`                                                    |
+| **Ollama** (`ollama`)                  | não      | OpenAI-compatível | `http://localhost:11434/v1` — local, o código não sai da máquina              |
+| **Outro** (`custom`)                   | opcional | OpenAI-compatível | Configurado em `codelens-ai.providers.custom` (OpenRouter, LM Studio, Azure…) |
 
 - **Chaves:** comando **Definir chave de API**. Ficam no cofre do VS Code, nunca no `settings.json`.
 - **Modelos:** **Escolher modelo** lista os modelos do próprio provedor (nenhum nome fixo, porque mudam rápido) ou aceita digitação.
 - **Sem chat, tudo é direto.** A mudança é aplicada no código e a explicação vai para o painel _Output › CodeLens AI · Explicações_
-  (`codelensAi.explanationTarget`: `output` | `markdown` | `off`). A barra de status mostra o provedor ativo.
+  (`codelens-ai.explanationTarget`: `output` | `markdown` | `off`). A barra de status mostra o provedor ativo.
 - **Explicar/Revisar** viram respostas no painel de explicações. **Testes** gera o arquivo de testes ao lado, sem ver o projeto
   nem rodar a suíte (use o Copilot em modo Agent para o fluxo completo).
-- **Respostas cortadas** pelo limite de tokens não são aplicadas (`codelensAi.maxTokens`).
-- **Fallback automático:** configure `codelensAi.fallbackProvider` e `codelensAi.fallbackModel` para alternar automaticamente caso o provedor principal falhe por cota (`429`/`402`), erro `5xx`, rede ou timeout.
+- **Respostas cortadas** pelo limite de tokens não são aplicadas (`codelens-ai.maxTokens`).
+- **Fallback automático:** configure `codelens-ai.fallbackProvider` e `codelens-ai.fallbackModel` para alternar automaticamente caso o provedor principal falhe por cota (`429`/`402`), erro `5xx`, rede ou timeout.
 - **Privacidade:** com provedor por API, o trecho de código vai para esse provedor. Só HTTPS (ou localhost).
   Endereço e modelo dos provedores só valem nas configurações de usuário, nunca vindos de um projeto.
 
@@ -152,22 +152,22 @@ Os nomes de modelo mudam rápido, então os exemplos usam `NOME-DO-MODELO`. Para
 **1. Trocar tudo para outro provedor** (ex.: DeepSeek). Antes, rode **Definir chave de API**.
 
 ```json
-"codelensAi.provider": "deepseek",
-"codelensAi.providers": { "deepseek": { "model": "NOME-DO-MODELO" } }
+"codelens-ai.provider": "deepseek",
+"codelens-ai.providers": { "deepseek": { "model": "NOME-DO-MODELO" } }
 ```
 
 **2. Modelo local com Ollama** (sem chave; use o nome que aparece em `ollama list`)
 
 ```json
-"codelensAi.provider": "ollama",
-"codelensAi.providers": { "ollama": { "model": "NOME-DO-MODELO-BAIXADO" } }
+"codelens-ai.provider": "ollama",
+"codelens-ai.providers": { "ollama": { "model": "NOME-DO-MODELO-BAIXADO" } }
 ```
 
 **3. Outro serviço compatível** (ex.: OpenRouter, LM Studio, Azure). A chave é opcional (**Definir chave de API › Outro**).
 
 ```json
-"codelensAi.provider": "custom",
-"codelensAi.providers": {
+"codelens-ai.provider": "custom",
+"codelens-ai.providers": {
   "custom": { "baseUrl": "https://openrouter.ai/api/v1", "protocol": "openai", "model": "NOME-DO-MODELO" }
 }
 ```
@@ -175,8 +175,8 @@ Os nomes de modelo mudam rápido, então os exemplos usam `NOME-DO-MODELO`. Para
 **4. Copilot como padrão, mas um modelo diferente em algumas ações** (`actionOverrides`, pelo id da ação)
 
 ```json
-"codelensAi.provider": "copilot",
-"codelensAi.actionOverrides": {
+"codelens-ai.provider": "copilot",
+"codelens-ai.actionOverrides": {
   "doc":      { "provider": "deepseek",  "model": "NOME-DO-MODELO" },
   "refactor": { "provider": "anthropic", "model": "NOME-DO-MODELO" }
 }
@@ -187,12 +187,12 @@ Aqui Documentar e Refatorar rodam direto por API (sem chat); as demais continuam
 **5. Só trocar o modelo de uma ação que usa o Copilot** (apenas ações diretas, como Documentar)
 
 ```json
-"codelensAi.actionOverrides": { "doc": { "model": "ID-DO-MODELO-DO-COPILOT" } }
+"codelens-ai.actionOverrides": { "doc": { "model": "ID-DO-MODELO-DO-COPILOT" } }
 ```
 
 O ID aparece em **Escolher modelo** (com o provedor em Copilot). Ações via chat sempre usam o modelo selecionado no chat.
 
-**6. Um provedor por projeto:** coloque `"codelensAi.provider"` no `.vscode/settings.json` do workspace
+**6. Um provedor por projeto:** coloque `"codelens-ai.provider"` no `.vscode/settings.json` do workspace
 (ou use **Escolher provedor de IA › Só neste workspace**). Endereço e modelo de cada provedor ficam sempre nas
 configurações de usuário.
 
@@ -210,13 +210,13 @@ Ids das ações: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `revie
 
 ## Configuração
 
-- `codelensAi.applyMode`: `apply` (padrão) ou `diff` (mostra o diff e pergunta).
-- `codelensAi.actions`: adicione/edite ações. Variáveis: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
+- `codelens-ai.applyMode`: `apply` (padrão) ou `diff` (mostra o diff e pergunta).
+- `codelens-ai.actions`: adicione/edite ações. Variáveis: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
   `type`: `replace` | `doc` | `newFile` | `chat`. `via`: `chat` | `direct`.
-- `codelensAi.modelId`: modelo das ações diretas (comando **CodeLens AI: Escolher modelo**). Vazio = último modelo usado no chat;
+- `codelens-ai.modelId`: modelo das ações diretas (comando **CodeLens AI: Escolher modelo**). Vazio = último modelo usado no chat;
   sem histórico, a primeira ação direta pergunta qual usar e grava a escolha. Se o modelo estourar a cota do Copilot, o erro oferece
   trocar de modelo e repete a ação.
-- `codelensAi.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat` (padrão desligado: em caso de falha mostra o erro, com opções, e registra no painel Output › CodeLens AI).
+- `codelens-ai.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat` (padrão desligado: em caso de falha mostra o erro, com opções, e registra no painel Output › CodeLens AI).
 
 Requer GitHub Copilot e uma extensão de linguagem que forneça _document symbols_ (ex.: C# Dev Kit para C#).
 Configurações antigas `cleanLens.*` são migradas na primeira execução. Depois você pode apagá-las do `settings.json`.
@@ -277,34 +277,28 @@ Sinta-se à vontade para usar, personalizar e estender esses recursos em seus pr
 ---
 
 <!-- Sponsor badges -->
+
+
+
+<!-- GitHub Actions badges -->
+
+
+
+<!-- https://img.shields.io/endpoint?url=https://heliomarpm.github.io/codelens-ai/coverage-badge.json&label=coverage&suffix=%25 -->
+
+<!-- other badges -->
+
+[url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai
+[url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai/badge
 [url-github-sponsors]: https://github.com/sponsors/heliomarpm
 [url-github-sponsors-badge]: https://img.shields.io/badge/GitHub%20-Sponsor-1C1E26?style=for-the-badge&labelColor=1C1E26&color=db61a2
 [url-kofi]: https://ko-fi.com/heliomarpm
 [url-kofi-badge]: https://img.shields.io/badge/kofi-1C1E26?style=for-the-badge&labelColor=1C1E26&color=ff5f5f
 [url-liberapay]: https://liberapay.com/heliomarpm
 [url-liberapay-badge]: https://img.shields.io/badge/liberapay-1C1E26?style=for-the-badge&labelColor=1C1E26&color=f6c915
-[url-paypal]: https://bit.ly/paypal-sponsor-heliomarpm
-[url-paypal-badge]: https://img.shields.io/badge/donate%20on-paypal-1C1E26?style=for-the-badge&labelColor=1C1E26&color=0475fe
-
-<!-- GitHub Actions badges -->
-[url-test]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml
-[url-test-badge]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml/badge.svg
-[url-coverage-badge]: https://img.shields.io/endpoint?url=https://heliomarpm.github.io/codelens-ai/coverage/coverage-badge.json
-[url-coverage-report]: https://heliomarpm.github.io/codelens-ai/coverage
-[url-codeql]: https://github.com/heliomarpm/codelens-ai/actions/workflows/codeql.yml/badge.svg
-
-<!-- https://img.shields.io/endpoint?url=https://heliomarpm.github.io/codelens-ai/coverage-badge.json&label=coverage&suffix=%25 -->
-
-<!-- other badges -->
-[url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai
-[url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai/badge
-[url-deepscan]: https://deepscan.io/dashboard#view=project&tid=19612&pid=28935&bid=933374
-[url-deepscan-badge]: https://deepscan.io/api/teams/19612/projects/28935/branches/933374/badge/grade.svg
-[url-downloads]: http://badge.fury.io/js/@heliomarpm/codelens-ai.svg
-[url-downloads-badge]: https://img.shields.io/npm/d18m/@heliomarpm/codelens-ai.svg
-[url-npm]: https://www.npmjs.com/package/@heliomarpm/codelens-ai
-[url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/codelens-ai.svg
-
-[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/codelens-ai/dev/@types/vscode
 [url-license]: https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE
 [url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg
+[url-paypal]: https://bit.ly/paypal-sponsor-heliomarpm
+[url-paypal-badge]: https://img.shields.io/badge/donate%20on-paypal-1C1E26?style=for-the-badge&labelColor=1C1E26&color=0475fe
+[url-test]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml
+[url-test-badge]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml/badge.svg

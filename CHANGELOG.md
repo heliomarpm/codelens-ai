@@ -4,59 +4,52 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 
 O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-
 # [1.2.0](https://github.com/heliomarpm/codelens-ai/compare/v1.1.0...v1.2.0) (2026-12-27)
-
 
 ### Features
 
-* **pr:** ✨ adicionar comando e serviço de geração de descrição de Pull Request ([881c7dd](https://github.com/heliomarpm/codelens-ai/commit/881c7dda5ec8bad4afbc52ca74a272ed0aa9f10e))
+- **pr:** ✨ adicionar comando e serviço de geração de descrição de Pull Request ([881c7dd](https://github.com/heliomarpm/codelens-ai/commit/881c7dda5ec8bad4afbc52ca74a272ed0aa9f10e))
 
 # [1.1.0](https://github.com/heliomarpm/codelens-ai/compare/v1.0.0...v1.1.0) (2026-12-27)
 
-
 ### Features
 
-* **core:** ✨ adicionar suporte a fallback automático de provedores de IA ([2afbe03](https://github.com/heliomarpm/codelens-ai/commit/2afbe038bb462e06f5efcd7b8470c565aa88a50e))
+- **core:** ✨ adicionar suporte a fallback automático de provedores de IA ([2afbe03](https://github.com/heliomarpm/codelens-ai/commit/2afbe038bb462e06f5efcd7b8470c565aa88a50e))
 
 # 1.0.0 (2026-12-27)
 
-
 ### Bug Fixes
 
-* **commit:** 🐛 alinhar subjectRule no imperativo e escapar crases no COMMIT_TEMPLATE ([618a071](https://github.com/heliomarpm/codelens-ai/commit/618a071b46f739170d51f9e79f1beea2ab612220))
-* **commit:** 🐛 substituir classe de caracteres em EMOJI_RE por alternância ([e5a7060](https://github.com/heliomarpm/codelens-ai/commit/e5a7060fea0af6ba44a399d9d9e625a14092c0c4))
-* **extension:** 🐛 corrigir caminhos dos ícones do CodeLens nos temas claro e escuro ([4ae6107](https://github.com/heliomarpm/codelens-ai/commit/4ae6107b84990209f2405a9c7bd8ca0b9788a062))
-* **release:** 🐛 corrigir versão da aplicação no package.json ([002034a](https://github.com/heliomarpm/codelens-ai/commit/002034aafcd90564de7965856e5c435dcaef573b))
-
+- **commit:** 🐛 alinhar subjectRule no imperativo e escapar crases no COMMIT_TEMPLATE ([618a071](https://github.com/heliomarpm/codelens-ai/commit/618a071b46f739170d51f9e79f1beea2ab612220))
+- **commit:** 🐛 substituir classe de caracteres em EMOJI_RE por alternância ([e5a7060](https://github.com/heliomarpm/codelens-ai/commit/e5a7060fea0af6ba44a399d9d9e625a14092c0c4))
+- **extension:** 🐛 corrigir caminhos dos ícones do CodeLens nos temas claro e escuro ([4ae6107](https://github.com/heliomarpm/codelens-ai/commit/4ae6107b84990209f2405a9c7bd8ca0b9788a062))
+- **release:** 🐛 corrigir versão da aplicação no package.json ([002034a](https://github.com/heliomarpm/codelens-ai/commit/002034aafcd90564de7965856e5c435dcaef573b))
 
 ### Code Refactoring
 
-* ♻️ renomear extensão de clean-lens para codelens-ai ([af5ba5b](https://github.com/heliomarpm/codelens-ai/commit/af5ba5b9c5ff6f6bf3cc94697431d6f872cb6a82))
-
+- ♻️ renomear extensão de clean-lens para codelens-ai ([af5ba5b](https://github.com/heliomarpm/codelens-ai/commit/af5ba5b9c5ff6f6bf3cc94697431d6f872cb6a82))
 
 ### Features
 
-* ✨ adicionar motor de CodeLens com IA ([823bc57](https://github.com/heliomarpm/codelens-ai/commit/823bc57d5917027a73e4f56e026990f0683481e8))
-* ✨ adicionar suporte a provedores de IA por API e novos CodeLens ([55a08a8](https://github.com/heliomarpm/codelens-ai/commit/55a08a82d1f8bbf181cf95efbc6845cfbe405816))
-* **build:** ✨ migrar ferramenta de build e adicionar linter/testes ([0611c96](https://github.com/heliomarpm/codelens-ai/commit/0611c967ab71a733ef7f70537eecdd930526703e))
-* **ci:** 🚀 adicionar workflow de release semântico e ajustes no projeto ([701f45a](https://github.com/heliomarpm/codelens-ai/commit/701f45a659ca4047d942bac257c1987476487fc3))
-* **codelens:** ✨ adicionar suporte a ações extras e entrada de usuário ([d37c6db](https://github.com/heliomarpm/codelens-ai/commit/d37c6db7ccd86c721eac73ea2354aee965379e1c))
-* **commit:** ✨ adicionar suporte a geração de mensagens de commit baseadas em IA ([8854703](https://github.com/heliomarpm/codelens-ai/commit/88547034279601be3856bcaf116fc1720583fe39))
-* **execution:** ✨ atualizar integração do Copilot ([003e0da](https://github.com/heliomarpm/codelens-ai/commit/003e0dadd48acdafa2d637cf32ecc5a732004156))
-* **extension:** ✨ adicionar estado de carregamento e menus para geração de commits ([8bced79](https://github.com/heliomarpm/codelens-ai/commit/8bced790889cef614c946be20d2eae77edf08bc5))
-* **extension:** ✨ adicionar suporte a cancelamento e novas tentativas na geração de commits ([a05d15f](https://github.com/heliomarpm/codelens-ai/commit/a05d15ff682cf66b0cc3174c1f9c558a3e5aa274))
-* **extension:** ✨ ocultar ações de code lens em arquivos de teste ([75e43bb](https://github.com/heliomarpm/codelens-ai/commit/75e43bb3de0a322f77fca93b68689da2f3d26e49))
-* **git:** ✨ atualizar lógica de commit e plano de commits ([2b261ff](https://github.com/heliomarpm/codelens-ai/commit/2b261ff8f95884278fd17cb28eda43b09fbd6ef6))
-* **model:** ✨ permitir seleção interativa de modelo em ações diretas ([820ae97](https://github.com/heliomarpm/codelens-ai/commit/820ae97c498130cfd85c255cdd71844d91b1f662))
-* **providers:** ✨ atualizar utilitário de provedores ([c4f6caa](https://github.com/heliomarpm/codelens-ai/commit/c4f6caaa7fa23b517ea24e3fb2ccfdf9f343b202))
-* **scm:** ✨ adicionar opções para gerar commit no menu do Source Control ([80d0d67](https://github.com/heliomarpm/codelens-ai/commit/80d0d678fa43be2074a4fde69d25e2cb47b3a612))
-* **templates:** ✨ adicionar templates de issues e configuração do GitHub ([2810e45](https://github.com/heliomarpm/codelens-ai/commit/2810e4593fcdc822d7169ceb95889cc42209bf0d))
-
+- ✨ adicionar motor de CodeLens com IA ([823bc57](https://github.com/heliomarpm/codelens-ai/commit/823bc57d5917027a73e4f56e026990f0683481e8))
+- ✨ adicionar suporte a provedores de IA por API e novos CodeLens ([55a08a8](https://github.com/heliomarpm/codelens-ai/commit/55a08a82d1f8bbf181cf95efbc6845cfbe405816))
+- **build:** ✨ migrar ferramenta de build e adicionar linter/testes ([0611c96](https://github.com/heliomarpm/codelens-ai/commit/0611c967ab71a733ef7f70537eecdd930526703e))
+- **ci:** 🚀 adicionar workflow de release semântico e ajustes no projeto ([701f45a](https://github.com/heliomarpm/codelens-ai/commit/701f45a659ca4047d942bac257c1987476487fc3))
+- **codelens:** ✨ adicionar suporte a ações extras e entrada de usuário ([d37c6db](https://github.com/heliomarpm/codelens-ai/commit/d37c6db7ccd86c721eac73ea2354aee965379e1c))
+- **commit:** ✨ adicionar suporte a geração de mensagens de commit baseadas em IA ([8854703](https://github.com/heliomarpm/codelens-ai/commit/88547034279601be3856bcaf116fc1720583fe39))
+- **execution:** ✨ atualizar integração do Copilot ([003e0da](https://github.com/heliomarpm/codelens-ai/commit/003e0dadd48acdafa2d637cf32ecc5a732004156))
+- **extension:** ✨ adicionar estado de carregamento e menus para geração de commits ([8bced79](https://github.com/heliomarpm/codelens-ai/commit/8bced790889cef614c946be20d2eae77edf08bc5))
+- **extension:** ✨ adicionar suporte a cancelamento e novas tentativas na geração de commits ([a05d15f](https://github.com/heliomarpm/codelens-ai/commit/a05d15ff682cf66b0cc3174c1f9c558a3e5aa274))
+- **extension:** ✨ ocultar ações de code lens em arquivos de teste ([75e43bb](https://github.com/heliomarpm/codelens-ai/commit/75e43bb3de0a322f77fca93b68689da2f3d26e49))
+- **git:** ✨ atualizar lógica de commit e plano de commits ([2b261ff](https://github.com/heliomarpm/codelens-ai/commit/2b261ff8f95884278fd17cb28eda43b09fbd6ef6))
+- **model:** ✨ permitir seleção interativa de modelo em ações diretas ([820ae97](https://github.com/heliomarpm/codelens-ai/commit/820ae97c498130cfd85c255cdd71844d91b1f662))
+- **providers:** ✨ atualizar utilitário de provedores ([c4f6caa](https://github.com/heliomarpm/codelens-ai/commit/c4f6caaa7fa23b517ea24e3fb2ccfdf9f343b202))
+- **scm:** ✨ adicionar opções para gerar commit no menu do Source Control ([80d0d67](https://github.com/heliomarpm/codelens-ai/commit/80d0d678fa43be2074a4fde69d25e2cb47b3a612))
+- **templates:** ✨ adicionar templates de issues e configuração do GitHub ([2810e45](https://github.com/heliomarpm/codelens-ai/commit/2810e4593fcdc822d7169ceb95889cc42209bf0d))
 
 ### BREAKING CHANGES
 
-* comandos e configurações `cleanLens.*` foram renomeados para `codelensAi.*`
+- comandos e configurações `cleanLens.*` foram renomeados para `codelens-ai.*`
 
 ## 0.2.0
 
@@ -79,7 +72,7 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## 0.1.6
 
-- `codelensAi.actionOverrides`: troca provedor e/ou modelo de uma ação pelo id, sem copiar a lista de ações.
+- `codelens-ai.actionOverrides`: troca provedor e/ou modelo de uma ação pelo id, sem copiar a lista de ações.
 - Ações diretas do Copilot aceitam `model` por ação.
 - Exemplos de configuração no README.
 
