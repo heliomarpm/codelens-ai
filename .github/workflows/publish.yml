@@ -68,6 +68,17 @@ jobs:
             echo "should_publish=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Flags de publicação
+        env:
+          SHOULD_PUBLISH: ${{ steps.check.outputs.should_publish }}
+          PUBLISH_VSCODE: ${{ vars.PUBLISH_VSCODE }}
+          PUBLISH_OPENVSX: ${{ vars.PUBLISH_OPENVSX }}
+        shell: bash
+        run: |
+          echo "should_publish=${SHOULD_PUBLISH}"
+          echo "PUBLISH_VSCODE=${PUBLISH_VSCODE:-<nao definida>}"
+          echo "PUBLISH_OPENVSX=${PUBLISH_OPENVSX:-<nao definida>}"
+
   publish-vscode:
     name: Publicar no VS Code Marketplace
     needs: check-release
