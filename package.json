@@ -660,7 +660,7 @@
         },
         "codelensAi.commit.maxDiffChars": {
           "type": "number",
-          "default": 24000,
+          "default": 12000,
           "minimum": 2000,
           "description": "Limite de caracteres do diff enviado ao modelo. Lockfiles, binários e arquivos gerados nunca são enviados."
         },

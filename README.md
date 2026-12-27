@@ -8,7 +8,6 @@
 
   [![CodeFactor][url-codefactor-badge]][url-codefactor]
   [![Test][url-test-badge]][url-test]
-  [![Coverage][url-coverage-badge]][url-coverage-report]
   ![Stack][stack-badge]
   [![License][url-license-badge]][url-license]
 
