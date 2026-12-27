@@ -44,8 +44,6 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 * comandos e configurações `cleanLens.*` foram renomeados para `codelensAi.*`
 
-# Changelog
-
 ## 0.2.0
 
 - Mensagens de commit: botão ✨ no campo de mensagem do Source Control e comando "Gerar mensagem de commit", a partir dos arquivos staged (ou das alterações não preparadas, com confirmação).
