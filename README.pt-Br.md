@@ -96,6 +96,7 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
   migração destrutiva). A mensagem recebe o `!` e o rodapé `BREAKING CHANGE:`.
 - **Emoji:** `codelensAi.commit.emoji` (`auto` | `on` | `off`, padrão `auto`) ativa emoji só se os últimos commits já usam, copiando a posição. A opção legada `codelensAi.commit.useEmoji` ainda é respeitada se estiver definida. Os modos `on` e `off` **prevalecem sobre as instruções**. Por padrão o emoji vem depois dos dois pontos (`feat: ✨ …`), o que mantém commitlint e semantic-release funcionando. `emojiPosition: "beforeType"` usa o estilo gitmoji.
 - **Dividir em commits atômicos:** o comando **CodeLens AI: Dividir alterações pendentes em commits (revisar e criar)** (`codelensAi.commit.splitAll`) propõe vários commits atômicos em um plano Markdown editável. Revise, reordene, edite mensagens e clique em **Criar commits** no topo do arquivo (arquivos de segredo como `.env` e chaves nunca são incluídos automaticamente).
+- **Descrição de Pull Request / Release Notes:** o comando **CodeLens AI: Gerar descrição de Pull Request / Release Notes** (`codelensAi.commit.prDescription`) compara uma branch ou tag base com `HEAD` (`git log --no-merges` + `git diff --stat`) e abre um rascunho em Markdown pronto para copiar (também disponível no menu `...` do Source Control).
 - **Instruções:** `codelensAi.commit.instructions` (texto) e o arquivo `.codelens-ai/commit.md` do repositório (para a equipe toda;
   comando **Criar/abrir instruções de commit do projeto**). Elas somam-se às regras do padrão.
 - **Provedor próprio:** `codelensAi.commit.provider` e `commit.model` permitem usar um modelo mais barato só para commits.
@@ -121,6 +122,7 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
 - **Explicar/Revisar** viram respostas no painel de explicações. **Testes** gera o arquivo de testes ao lado, sem ver o projeto
   nem rodar a suíte (use o Copilot em modo Agent para o fluxo completo).
 - **Respostas cortadas** pelo limite de tokens não são aplicadas (`codelensAi.maxTokens`).
+- **Fallback automático:** configure `codelensAi.fallbackProvider` e `codelensAi.fallbackModel` para alternar automaticamente caso o provedor principal falhe por cota (`429`/`402`), erro `5xx`, rede ou timeout.
 - **Privacidade:** com provedor por API, o trecho de código vai para esse provedor. Só HTTPS (ou localhost).
   Endereço e modelo dos provedores só valem nas configurações de usuário, nunca vindos de um projeto.
 

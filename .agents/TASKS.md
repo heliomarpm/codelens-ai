@@ -1,17 +1,16 @@
 # Backlog de Tarefas (`TASKS.md`)
 
-> Atualizado em: 2026-12-27 · Progresso: 60% (9/15 concluídas)
+> Atualizado em: 2026-12-27 · Progresso: 66% (10/15 concluídas)
 
 ## Fila de implementação (pendentes)
 
 | Ordem | ID | Tarefa | Prioridade |
 | :---: | :--- | :--- | :---: |
 | 1 | `T-015` | Adicionar presets de provedores com API gratuita (OpenAI-compatíveis) | P3 |
-| 2 | `T-010` | Gerar descrição de Pull Request / Release Notes a partir dos commits | P3 |
-| 3 | `T-012` | Salvar histórico e reutilização da última mensagem de commit | P3 |
-| 4 | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande | P3 |
-| 5 | `T-011` | Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action) | P3 |
-| 6 | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli` | P3 |
+| 2 | `T-012` | Salvar histórico e reutilização da última mensagem de commit | P3 |
+| 3 | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande | P3 |
+| 4 | `T-011` | Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action) | P3 |
+| 5 | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli` | P3 |
 
 ## P1 — Alta
 
@@ -73,10 +72,11 @@
   - **Referencia:** [src/core/config.ts](../src/core/config.ts), [src/utils/providers.ts](../src/utils/providers.ts), [src/execution/providers-ui.ts](../src/execution/providers-ui.ts), [src/git/commit-service.ts](../src/git/commit-service.ts)
   - **Evidencia:** adicionadas `codelensAi.fallbackProvider`/`fallbackModel` (e em `restrictedConfigurations`), `fallbackChoice()`, `isFallbackEligibleError()`, fallback em `completeText()` e `runApi()`; `npm run test` com 15/15 arquivos (81 testes), `typecheck` e `build` verdes.
 
-- [ ] **T-010 · Gerar descrição de Pull Request / Release Notes a partir dos commits**
+- [x] **T-010 · Gerar descrição de Pull Request / Release Notes a partir dos commits**
   - **Origem:** `manual`
   - **Motivo:** reaproveitar `src/git/` e `src/commands/commit.ts` para ler `git log <base>..HEAD` + `diff --stat` e abrir um rascunho Markdown de PR pronto para copiar.
-  - **Referencia:** [src/git/client.ts](../src/git/client.ts), [src/commands/commit.ts](../src/commands/commit.ts)
+  - **Referencia:** [src/commands/pr.ts](../src/commands/pr.ts), [src/git/pr-service.ts](../src/git/pr-service.ts), [src/extension.ts](../src/extension.ts), [package.json](../package.json)
+  - **Evidencia:** comando `codelensAi.commit.prDescription` implementado com menu em `scm/title`, reutilizando `completeText()` (com suporte a fallback automático); testes em [tests/pr.test.ts](../tests/pr.test.ts) e [tests/pr-service.test.ts](../tests/pr-service.test.ts); `npm run test` (17/17 arquivos, 86 testes), `typecheck` e `build` verdes.
 
 - [ ] **T-011 · Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action)**
   - **Origem:** `manual`

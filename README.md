@@ -80,6 +80,7 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 - **Breaking change:** detected by the model (removed/renamed public API, changed signature, removed config option, destructive migration). Adds `!` and the `BREAKING CHANGE:` footer.
 - **Emoji:** `codelensAi.commit.emoji` (`auto` | `on` | `off`, default `auto`) enables emoji only if recent commits already use them, matching their position. Legacy `codelensAi.commit.useEmoji` is still respected if explicitly set. Both `on` and `off` **override instructions**. By default the emoji is placed after the colon (`feat: ✨ …`) to preserve compatibility with commitlint and semantic-release. `emojiPosition: "beforeType"` uses gitmoji style.
 - **Split into atomic commits:** command **CodeLens AI: Split pending changes into commits (review and create)** (`codelensAi.commit.splitAll`) proposes multiple atomic commits in an editable Markdown plan. Review, reorder, edit messages, and click **Create commits** at the top of the file (secret files like `.env` and keys are never included automatically).
+- **Pull Request description / Release Notes:** command **CodeLens AI: Generate Pull Request description / Release Notes** (`codelensAi.commit.prDescription`) compares a selected base branch/tag against `HEAD` (`git log --no-merges` + `git diff --stat`) and opens a ready-to-copy Markdown draft in a new tab (also available under the Source Control `...` menu).
 - **Instructions:** `codelensAi.commit.instructions` (text) and `.codelens-ai/commit.md` in the repository (shared with the team; command **Create/open project commit instructions**). These are appended to the default rules.
 - **Dedicated provider:** `codelensAi.commit.provider` and `commit.model` let you use a cheaper model specifically for commits.
 - **What is sent to the model:** file summary and diff (size-limited; lockfiles, binaries, and generated files are excluded), branch name, and the last 10 commit subjects. With an API provider, this goes to the chosen provider.
@@ -101,6 +102,7 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 - **Without chat, everything runs directly.** Changes are applied in code and explanations go to _Output › CodeLens AI · Explicações_ (`codelensAi.explanationTarget`: `output` | `markdown` | `off`). The status bar shows the active provider.
 - **Explain/Review** write directly to the explanations output. **Tests** opens a new editor alongside with generated tests without scanning the whole project or running the test suite (use Copilot in Agent mode for the full workflow).
 - **Truncated responses** hit by the token limit are never applied (`codelensAi.maxTokens`).
+- **Automatic fallback:** set `codelensAi.fallbackProvider` and `codelensAi.fallbackModel` to automatically fall back when the primary provider hits quota limits (`429`/`402`), `5xx` errors, network failures, or timeouts.
 - **Privacy:** with API providers, the code snippet is sent to that provider. HTTPS only (or `localhost`). Provider base URL and model are read from user settings only, never from a workspace.
 
 ## Configuration Examples (`settings.json`)

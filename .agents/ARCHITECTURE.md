@@ -34,8 +34,9 @@ graph TD
 | `src/extension.ts` | Entrypoint fino: `activate`, `deactivate`, `dispatch`, `run`, `more`, `pick`, `selectModel` e registro de comandos | `vscode`, `core/*`, `execution/*`, `git/*`, `utils/*` |
 | `src/core/` | `config.ts` (leitura `codelensAi.*`, overrides, timeout e migracao), `runtime.ts` (canais, `SecretStorage`, `log`, `lmAvailable`), `types.ts` e `provider.ts` (`CodeLensAiProvider`) | `vscode`, `utils/*` |
 | `src/execution/` | `copilot.ts` (chat `@codelens` e modelos Copilot), `providers-ui.ts` (UI de provedores, `SecretStorage` e `executeApiGeneration`), `editor.ts` (`prepare`, `deliver`, `applyEdit`) e `explanation.ts` | `vscode`, `core/*`, `utils/*` |
-| `src/git/` | `client.ts` (API Git e `gitExec`), `commit-service.ts` (`runCommitTask`, retry, instrucoes, emoji) e `commit-plan.ts` (divisao em commits e `PlanLensProvider`) | `vscode`, `core/*`, `execution/*`, `commands/commit.ts` |
+| `src/git/` | `client.ts` (API Git e `gitExec`), `commit-service.ts` (`runCommitTask`, retry, instrucoes, emoji, fallback), `commit-plan.ts` (divisao em commits e `PlanLensProvider`) e `pr-service.ts` (descricao de PR / Release Notes) | `vscode`, `core/*`, `execution/*`, `commands/commit.ts`, `commands/pr.ts` |
 | `src/commands/commit.ts` | Prompt de commit, condensacao de diff, parse e normalizacao de JSON, renderizacao Conventional Commits com emoji e deteccao de breaking change | nenhuma interna |
+| `src/commands/pr.ts` | Prompt puro para geracao de descricao de Pull Request / Release Notes | `commands/commit.ts` (tipo) |
 | `src/utils/providers.ts` | Presets, validacao de `baseUrl` HTTPS/localhost, construcao/parse de requisicoes OpenAI e Anthropic, listagem de modelos e mapeamento de erros HTTP | nenhuma interna (usa `fetch` injetavel) |
 | `src/utils/text.ts` | Indentacao, dedent, extracao de blocos de codigo, deteccao de docblocks/docstrings e heuristica de simbolos de teste | nenhuma interna |
 | `src/utils/prompt.ts` | `splitLines`, `renderPromptTemplate`, `formatHint`, `resolveActionVia` e `isQuotaError` | nenhuma interna |
