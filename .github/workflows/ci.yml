@@ -27,17 +27,17 @@ jobs:
       - name: Typecheck and Build
         run: |
           npm run typecheck
-          npx --yes @vscode/vsce package --out codelens-ai.vsix
+          npx --yes @vscode/vsce package --out codelensai.vsix
 
       - name: Generate Coverage Badge
-        if: success() && github.ref == 'refs/heads/main'  # Só executa se os testes passarem na branch main
+        if: success() && github.ref == 'refs/heads/main' # Só executa se os testes passarem na branch main
         run: |
           # Extrai a cobertura do relatório HTML
           COVERAGE=$(grep -E "All files.+[0-9.]+%" coverage/lcov-report/index.html | awk '{print $NF}' || echo "unknown")
           # COVERAGE=$(jq -r '.total.statements.pct' coverage/coverage-summary.json)
           echo "{\"coverage\":\"$COVERAGE\"}" > coverage-badge.json
-          echo "✔️ Coverage: $COVERAGE"          
-          
+          echo "✔️ Coverage: $COVERAGE"
+
       - name: Upload artifacts Coverage
         if: success() && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
@@ -49,8 +49,8 @@ jobs:
             coverage/lcov-report
           retention-days: 3
 
-      - name: Upload artifacts VSIX    
+      - name: Upload artifacts VSIX
         uses: actions/upload-artifact@v7
         with:
           name: vsix
-          path: codelens-ai.vsix
+          path: codelensai.vsix
