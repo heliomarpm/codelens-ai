@@ -5,7 +5,7 @@ import type { Job } from "../core/types";
 
 let explMarkdown = "";
 const explChanged = new vscode.EventEmitter<vscode.Uri>();
-export const EXPL_URI = vscode.Uri.from({ scheme: "codelens-ai-expl", path: "/Explicacao-CodeLens-AI.md" });
+export const EXPL_URI = vscode.Uri.from({ scheme: "codelensAi-expl", path: "/Explicacao-codelensAi.md" });
 
 export class ExplanationProvider implements vscode.TextDocumentContentProvider {
 	readonly onDidChange = explChanged.event;

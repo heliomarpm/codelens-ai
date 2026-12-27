@@ -20,7 +20,7 @@ export function identOf(name: string): string {
 }
 
 export function indentOf(line: string | undefined): string {
-	return (line ?? "").match(/^[ \t]*/)![0];
+	return (line ?? "").match(/^[ \t]*/)?.[0];
 }
 
 /** Linha da assinatura: a primeira linha de código (não comentário) que contém o nome do símbolo. */
@@ -63,7 +63,7 @@ export function findPyDocstring(lines: string[], sig: number, endLine: number): 
 	const sigIndent = indentOf(lines[sig]);
 	let k = sigEnd + 1;
 	while (k <= endLine && lines[k].trim() === "") k++;
-	let bodyIndent = sigIndent + "    ";
+	let bodyIndent = `${sigIndent}    `;
 	if (k <= endLine && indentOf(lines[k]).length > sigIndent.length) bodyIndent = indentOf(lines[k]);
 
 	const m = k <= endLine ? lines[k].trim().match(/^[rRuUbB]?("""|''')/) : null;

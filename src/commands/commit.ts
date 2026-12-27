@@ -101,20 +101,31 @@ export interface PromptInput {
 }
 
 function languageRule(l: CommitLanguage): string {
-	if (l === "en") return 'Escreva "subject", "body" e "breakingDescription" em inglês.';
-	if (l === "auto") return 'Escreva "subject", "body" e "breakingDescription" no mesmo idioma das mensagens recentes abaixo; sem histórico, em português do Brasil.';
+	if (l === "en")
+		return 'Escreva "subject", "body" e "breakingDescription" em inglês.';
+
+	if (l === "auto")
+		return 'Escreva "subject", "body" e "breakingDescription" no mesmo idioma das mensagens recentes abaixo; sem histórico, em português do Brasil.';
+	
 	return 'Escreva "subject", "body" e "breakingDescription" em português do Brasil.';
 }
 
 function subjectRule(l: CommitLanguage): string {
-	if (l === "en") return 'verbo no imperativo (ex.: "add webhook signature check", "fix interest calculation")';
-	if (l === "auto") return "mesmo estilo verbal das mensagens recentes (sem histórico: verbo no imperativo)";
+	if (l === "en")
+		return 'verbo no imperativo (ex.: "add webhook signature check", "fix interest calculation")';
+	if (l === "auto")
+		return "mesmo estilo verbal das mensagens recentes (sem histórico: verbo no imperativo)";
+
 	return 'verbo no imperativo (ex.: "verifica assinatura do webhook", "corrige cálculo de juros")';
 }
 
 function bodyRule(m: BodyMode): string {
-	if (m === "never") return '"body" sempre null.';
-	if (m === "always") return '"body" sempre preenchido em lista de tópicos curtos, um por linha iniciando com "- " separados por \\n (ex.: "- Motivo A\\n- Motivo B"). Nunca escreva um parágrafo único longo.';
+	if (m === "never")
+		return '"body" sempre null.';
+
+	if (m === "always")
+		return '"body" sempre preenchido em lista de tópicos curtos, um por linha iniciando com "- " separados por \\n (ex.: "- Motivo A\\n- Motivo B"). Nunca escreva um parágrafo único longo.';
+
 	return '"body" só quando ajudar a explicar o porquê (não o quê); caso contrário null. Quando preenchido, use tópicos curtos iniciando com "- ", um por linha separados por \\n (ex.: "- Motivo A\\n- Motivo B"). Nunca escreva um parágrafo único longo.';
 }
 
@@ -326,7 +337,7 @@ function splitTrailingFooters(body: string): { body: string; footers: string[] }
 	const lines = body.split("\n");
 	const footers: string[] = [];
 	while (lines.length && (!lines[lines.length - 1].trim() || KNOWN_FOOTER_RE.test(lines[lines.length - 1].trim()))) {
-		const l = lines.pop()!.trim();
+		const l = lines.pop()?.trim();
 		if (l) footers.unshift(l);
 	}
 	return { body: lines.join("\n").trim(), footers };
@@ -363,7 +374,7 @@ export function renderCommit(d: CommitData, o: RenderOptions): string {
 		const clean = stripEmoji(f);
 		if (FOOTER_RE.test(clean)) footers.push(clean);
 	}
-	if (o.refs && !footers.some((f) => f.toLowerCase().includes(o.refs!.toLowerCase()))) footers.push(`Refs: ${o.refs}`);
+	if (o.refs && !footers.some((f) => f.toLowerCase().includes(o.refs?.toLowerCase()))) footers.push(`Refs: ${o.refs}`);
 	const unique = footers.filter((f, i) => f && footers.indexOf(f) === i);
 	if (unique.length) parts.push(unique.join("\n"));
 	return parts.join("\n\n");
@@ -455,7 +466,7 @@ export function parsePlanJson(response: string, changed: string[]): ParsedPlan |
 
 // ───────────── Documento de revisão do plano ─────────────
 
-export const PLAN_MARK = "<!-- codelens-ai-plan -->";
+export const PLAN_MARK = "<!-- codelensAi-plan -->";
 const NOT_INCLUDED = "=== NÃO INCLUÍDOS ===";
 
 export function renderPlanDoc(commits: { files: string[]; message: string }[], notes: { leftover?: string[]; secrets?: string[]; unknown?: string[] } = {}): string {

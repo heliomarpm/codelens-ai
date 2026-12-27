@@ -209,6 +209,6 @@ describe("execution/editor", () => {
 		};
 		expect(await deliver(prepared, "function f() { return 2; }")).toBe("discarded");
 		expect(appliedEdits).toHaveLength(0);
-		expect(new ProposalProvider().provideTextDocumentContent(vscode.Uri.from({ scheme: "codelens-ai", path: "/none" }))).toBe("");
+		expect(new ProposalProvider().provideTextDocumentContent(vscode.Uri.from({ scheme: "codelensAi", path: "/none" }))).toBe("");
 	});
 });

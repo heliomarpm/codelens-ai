@@ -37,6 +37,7 @@ vi.mock("vscode", () => {
 	class LanguageModelError extends Error {
 		code = "err";
 	}
+	// biome-ignore lint/complexity/noStaticOnlyClass: usado com instanceof no mock de vscode.Uri
 	class Uri {
 		static from(parts: { scheme: string; path: string }) {
 			return { ...parts, toString: () => `${parts.scheme}:${parts.path}` };
@@ -57,7 +58,7 @@ vi.mock("vscode", () => {
 			return lmModels === undefined
 				? undefined
 				: {
-						selectChatModels: async (selector?: { id?: string }) => (selector?.id ? lmModels!.filter((m) => m.id === selector.id) : lmModels!),
+						selectChatModels: async (selector?: { id?: string }) => (selector?.id ? lmModels?.filter((m) => m.id === selector.id) : lmModels!),
 					};
 		},
 		extensions: {
@@ -205,7 +206,7 @@ describe("git/commit-service", () => {
 
 	it("loadCommitInstructions combina inline e arquivo apenas em workspaces confiáveis", async () => {
 		configValues.set("commit.instructions", "Regra inline");
-		configValues.set("commit.instructionsFile", ".codelens-ai/commit.md");
+		configValues.set("commit.instructionsFile", ".codelensAi/commit.md");
 		fileContent = "Regra do arquivo";
 
 		expect(await loadCommitInstructions(baseRepo)).toBe("Regra inline\n\nRegra do arquivo");

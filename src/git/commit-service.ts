@@ -12,7 +12,7 @@ import { acquireRepository, type GitRepository } from "./client";
 const COMMIT_TEMPLATE = `# Instruções de commit deste projeto
 
 Estas regras são somadas às configurações do CodeLens AI e prevalecem sobre o estilo padrão.
-O emoji e o idioma são controlados por \`codelens-ai.commit.emoji\` e \`codelens-ai.commit.language\`.
+O emoji e o idioma são controlados por \`codelensAi.commit.emoji\` e \`codelensAi.commit.language\`.
 
 **Commits atômicos**: uma mudança lógica coesa por commit. Não misture refatoração, formatação e regra de negócio no mesmo commit; isso impede cherry-pick e rollback seguros.
 
@@ -38,7 +38,7 @@ Closes #142
 
 let commitCts: vscode.CancellationTokenSource | undefined;
 
-export const setBusyContext = (busy: boolean) => vscode.commands.executeCommand("setContext", "codelens-ai.commit.busy", busy);
+export const setBusyContext = (busy: boolean) => vscode.commands.executeCommand("setContext", "codelensAi.commit.busy", busy);
 
 /** Só uma geração de commit por vez; enquanto roda, o ícone do botão gira e o clique cancela. */
 export async function withCommitBusy<T>(fn: (token: vscode.CancellationToken) => Thenable<T>): Promise<T | undefined> {
@@ -289,11 +289,7 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 		result = await runCommitTask("CodeLens AI · Gerando mensagem de commit", true, async (progress, token) => {
 			progress.report({ message: "Lendo as alterações…" });
 			const prepStart = Date.now();
-			const [diff, recentLog, instructions] = await Promise.all([
-				repo.diff(useStaged),
-				repo.log({ maxEntries: 10 }).catch(() => []),
-				loadCommitInstructions(repo),
-			]);
+			const [diff, recentLog, instructions] = await Promise.all([repo.diff(useStaged), repo.log({ maxEntries: 10 }).catch(() => []), loadCommitInstructions(repo)]);
 			const prepMs = Date.now() - prepStart;
 			if (!diff.trim() && !untracked.length) {
 				vscode.window.showInformationMessage("CodeLens AI: o diff está vazio.");
@@ -381,7 +377,7 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 }
 
 export async function editCommitInstructions(): Promise<void> {
-	const rel = cfg().get<string>("commit.instructionsFile", ".codelens-ai/commit.md").trim() || ".codelens-ai/commit.md";
+	const rel = cfg().get<string>("commit.instructionsFile", ".codelensAi/commit.md").trim() || ".codelensAi/commit.md";
 	const folder = vscode.workspace.workspaceFolders?.[0];
 	if (!folder) {
 		vscode.window.showWarningMessage("CodeLens AI: abra uma pasta para criar as instruções de commit do projeto.");

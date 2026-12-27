@@ -70,6 +70,7 @@ vi.mock("vscode", () => {
 	class LanguageModelError extends Error {
 		code = "err";
 	}
+	// biome-ignore lint/complexity/noStaticOnlyClass: usado com instanceof no mock de vscode.Uri
 	class Uri {
 		static from(parts: { scheme: string; path: string }) {
 			return { ...parts, toString: () => `${parts.scheme}:${parts.path}` };
@@ -89,7 +90,7 @@ vi.mock("vscode", () => {
 			return lmModels === undefined
 				? undefined
 				: {
-						selectChatModels: async (selector?: { id?: string }) => (selector?.id ? lmModels!.filter((m) => m.id === selector.id) : lmModels!),
+						selectChatModels: async (selector?: { id?: string }) => (selector?.id ? lmModels?.filter((m) => m.id === selector.id) : lmModels!),
 					};
 		},
 		extensions: {

@@ -33,8 +33,8 @@ describe("core/config", () => {
 	});
 
 	it("secretKey gera chave namespaced por provedor", () => {
-		expect(secretKey("openai")).toBe("codelens-ai.apiKey.openai");
-		expect(secretKey("anthropic")).toBe("codelens-ai.apiKey.anthropic");
+		expect(secretKey("openai")).toBe("codelensAi.apiKey.openai");
+		expect(secretKey("anthropic")).toBe("codelensAi.apiKey.anthropic");
 	});
 
 	it("activeActions filtra desabilitadas e aplica actionOverrides", () => {
@@ -88,7 +88,7 @@ describe("core/config", () => {
 	it("migrateOldSettings copia chaves de cleanLens sem sobrescrever existentes e ignora applyMode=chat", async () => {
 		inspectStore.set("cleanLens.minLines", { globalValue: 5 });
 		inspectStore.set("cleanLens.enabled", { globalValue: false });
-		inspectStore.set("codelens-ai.enabled", { globalValue: true });
+		inspectStore.set("codelensAi.enabled", { globalValue: true });
 		inspectStore.set("cleanLens.applyMode", { globalValue: "chat" });
 
 		const state = new Map<string, unknown>();

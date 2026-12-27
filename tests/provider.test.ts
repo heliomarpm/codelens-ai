@@ -155,14 +155,7 @@ describe("core/provider", () => {
 	});
 
 	it("reconhece objeto-contêiner e desce em métodos filhos", async () => {
-		const lines = [
-			"export const Service = {",
-			"  run(x: number) {",
-			"    const y = x + 1;",
-			"    return y;",
-			"  },",
-			"};",
-		];
+		const lines = ["export const Service = {", "  run(x: number) {", "    const y = x + 1;", "    return y;", "  },", "};"];
 		mockedSymbols = [
 			{
 				name: "Service",

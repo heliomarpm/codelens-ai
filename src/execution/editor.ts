@@ -86,7 +86,7 @@ export async function deliver(p: Prepared, result: string): Promise<Outcome> {
 	};
 
 	if (cfg().get<string>("applyMode", "apply") === "diff") {
-		const proposed = vscode.Uri.from({ scheme: "codelens-ai", path: job.uri.path, query: String(Date.now()) });
+		const proposed = vscode.Uri.from({ scheme: "codelensAi", path: job.uri.path, query: String(Date.now()) });
 		proposals.set(proposed.toString(), applyLineEdit(lines, edit).join("\n"));
 		await vscode.commands.executeCommand("vscode.diff", job.uri, proposed, `CodeLens AI · ${job.action.title} · ${job.name}`);
 		const choice = await vscode.window.showInformationMessage(`Aplicar "${job.action.title}" em ${job.name}?`, "Aplicar", "Descartar");

@@ -50,6 +50,7 @@ vi.mock("vscode", () => {
 	class LanguageModelError extends Error {
 		code = "err";
 	}
+	// biome-ignore lint/complexity/noStaticOnlyClass: usado com instanceof no mock de vscode.Uri
 	class Uri {
 		static from(parts: { scheme: string; path: string }) {
 			return { ...parts, toString: () => `${parts.scheme}:${parts.path}` };
@@ -72,9 +73,7 @@ vi.mock("vscode", () => {
 		},
 		extensions: {
 			getExtension: () =>
-				gitRepo
-					? { isActive: true, exports: { getAPI: () => ({ git: { path: "git" }, repositories: [gitRepo], getRepository: () => gitRepo }) } }
-					: undefined,
+				gitRepo ? { isActive: true, exports: { getAPI: () => ({ git: { path: "git" }, repositories: [gitRepo], getRepository: () => gitRepo }) } } : undefined,
 		},
 		workspace: {
 			getConfiguration: () => ({
@@ -107,8 +106,10 @@ vi.mock("vscode", () => {
 			setStatusBarMessage: (msg: string) => {
 				statusMessages.push(msg);
 			},
-			withProgress: async (_opts: unknown, task: (p: { report: () => void }, token: { isCancellationRequested: boolean; onCancellationRequested: () => { dispose: () => void } }) => Promise<unknown>) =>
-				task({ report: () => {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) }),
+			withProgress: async (
+				_opts: unknown,
+				task: (p: { report: () => void }, token: { isCancellationRequested: boolean; onCancellationRequested: () => { dispose: () => void } }) => Promise<unknown>
+			) => task({ report: () => {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) }),
 		},
 	};
 });

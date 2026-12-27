@@ -99,6 +99,6 @@ describe("execution/explanation", () => {
 		previewThrows = true;
 		await openExplanation();
 		expect(openedSide).toBe(true);
-		expect(EXPL_URI.scheme).toBe("codelens-ai-expl");
+		expect(EXPL_URI.scheme).toBe("codelensAi-expl");
 	});
 });

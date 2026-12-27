@@ -73,7 +73,7 @@ vi.mock("vscode", () => {
 			return lmModels === undefined
 				? undefined
 				: {
-						selectChatModels: async (selector?: { id?: string }) => (selector?.id ? lmModels!.filter((m) => m.id === selector.id) : lmModels!),
+						selectChatModels: async (selector?: { id?: string }) => (selector?.id ? lmModels?.filter((m) => m.id === selector.id) : lmModels!),
 					};
 		},
 		Uri: {
@@ -129,8 +129,10 @@ vi.mock("vscode", () => {
 				return errorChoice;
 			},
 			setStatusBarMessage: () => {},
-			withProgress: async (_opts: unknown, task: (p: { report: () => void }, token: { isCancellationRequested: boolean; onCancellationRequested: () => { dispose: () => void } }) => Promise<unknown>) =>
-				task({ report: () => {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) }),
+			withProgress: async (
+				_opts: unknown,
+				task: (p: { report: () => void }, token: { isCancellationRequested: boolean; onCancellationRequested: () => { dispose: () => void } }) => Promise<unknown>
+			) => task({ report: () => {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) }),
 		},
 	};
 });

@@ -125,7 +125,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	const chatApi = (vscode as unknown as { chat?: { createChatParticipant?: typeof vscode.chat.createChatParticipant } }).chat;
 	if (chatApi?.createChatParticipant) {
 		hasChatParticipant = true;
-		context.subscriptions.push(chatApi.createChatParticipant("codelens-ai.assistant", chatHandler));
+		context.subscriptions.push(chatApi.createChatParticipant("codelensAi.assistant", chatHandler));
 	} else {
 		log('API de chat do VS Code indisponível: ações "via chat" rodam direto.');
 	}
@@ -133,25 +133,25 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(
 		// Seletor '*' tem pontuação menor que o de uma linguagem específica; assim os botões ficam
 		// DEPOIS do contador de referências do servidor de linguagem. O filtro de linguagem é feito
-		// dentro do provider (codelens-ai.languages).
+		// dentro do provider (codelensAi.languages).
 		vscode.languages.registerCodeLensProvider("*", provider),
-		vscode.workspace.registerTextDocumentContentProvider("codelens-ai", new ProposalProvider()),
-		vscode.workspace.registerTextDocumentContentProvider("codelens-ai-expl", new ExplanationProvider()),
-		vscode.commands.registerCommand("codelens-ai.run", run),
-		vscode.commands.registerCommand("codelens-ai.more", more),
-		vscode.commands.registerCommand("codelens-ai.pick", pick),
-		vscode.commands.registerCommand("codelens-ai.selectModel", selectModel),
-		vscode.commands.registerCommand("codelens-ai.selectProvider", selectProvider),
-		vscode.commands.registerCommand("codelens-ai.commit.generate", (arg?: unknown) => generateCommitMessage(arg, splitCommits)),
-		vscode.commands.registerCommand("codelens-ai.commit.editInstructions", editCommitInstructions),
-		vscode.commands.registerCommand("codelens-ai.commit.cancel", cancelCommit),
-		vscode.commands.registerCommand("codelens-ai.commit.splitAll", splitCommits),
-		vscode.commands.registerCommand("codelens-ai.commit.applyPlan", applyPlan),
-		vscode.commands.registerCommand("codelens-ai.commit.discardPlan", discardPlan),
-		vscode.commands.registerCommand("codelens-ai.commit.prDescription", generatePrDescription),
+		vscode.workspace.registerTextDocumentContentProvider("codelensAi", new ProposalProvider()),
+		vscode.workspace.registerTextDocumentContentProvider("codelensAi-expl", new ExplanationProvider()),
+		vscode.commands.registerCommand("codelensAi.run", run),
+		vscode.commands.registerCommand("codelensAi.more", more),
+		vscode.commands.registerCommand("codelensAi.pick", pick),
+		vscode.commands.registerCommand("codelensAi.selectModel", selectModel),
+		vscode.commands.registerCommand("codelensAi.selectProvider", selectProvider),
+		vscode.commands.registerCommand("codelensAi.commit.generate", (arg?: unknown) => generateCommitMessage(arg, splitCommits)),
+		vscode.commands.registerCommand("codelensAi.commit.editInstructions", editCommitInstructions),
+		vscode.commands.registerCommand("codelensAi.commit.cancel", cancelCommit),
+		vscode.commands.registerCommand("codelensAi.commit.splitAll", splitCommits),
+		vscode.commands.registerCommand("codelensAi.commit.applyPlan", applyPlan),
+		vscode.commands.registerCommand("codelensAi.commit.discardPlan", discardPlan),
+		vscode.commands.registerCommand("codelensAi.commit.prDescription", generatePrDescription),
 		vscode.languages.registerCodeLensProvider({ scheme: "untitled", language: "markdown" }, new PlanLensProvider()),
-		vscode.commands.registerCommand("codelens-ai.setApiKey", () => setApiKey()),
-		vscode.commands.registerCommand("codelens-ai.clearApiKey", clearApiKey),
+		vscode.commands.registerCommand("codelensAi.setApiKey", () => setApiKey()),
+		vscode.commands.registerCommand("codelensAi.clearApiKey", clearApiKey),
 		vscode.workspace.onDidChangeConfiguration((e) => {
 			if (e.affectsConfiguration(SECTION)) {
 				provider.refresh();

@@ -4,7 +4,7 @@ import { cfg, effectiveChoice, PROVIDER_LABEL } from "../core/config";
 import { describe, getRuntime, log } from "../core/runtime";
 import { readyOrChoose } from "../execution/providers-ui";
 import * as providers from "../utils/providers";
-import { acquireRepository, type ChangedFile, collectChanges, gitExec, type GitRepository } from "./client";
+import { acquireRepository, type ChangedFile, collectChanges, type GitRepository, gitExec } from "./client";
 import { completeWithRetry, loadCommitInstructions, reportCommitError, resolveEmoji, runCommitTask } from "./commit-service";
 
 interface PlanContext {
@@ -146,12 +146,12 @@ export class PlanLensProvider implements vscode.CodeLensProvider {
 		return [
 			new vscode.CodeLens(at, {
 				title: `$(check) Criar ${n} commit${n === 1 ? "" : "s"}`,
-				command: "codelens-ai.commit.applyPlan",
+				command: "codelensAi.commit.applyPlan",
 				arguments: [doc.uri],
 			}),
 			new vscode.CodeLens(at, {
 				title: "$(close) Descartar",
-				command: "codelens-ai.commit.discardPlan",
+				command: "codelensAi.commit.discardPlan",
 				arguments: [doc.uri],
 			}),
 		];
