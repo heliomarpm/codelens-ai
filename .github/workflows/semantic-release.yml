@@ -1,6 +1,14 @@
 name: "Semantic Release"
 
 on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '.github/**'
+      - '*.md'
+      - '**/*.md'
+
   workflow_dispatch:
     inputs:
       dry-run:
@@ -12,38 +20,39 @@ on:
         type: boolean
         default: true
 
-  push:
-    branches:
-      - main
-
 permissions:
-  contents: read
+  contents: write       # Permite criar e atualizar tags, commits, releases e pushes
+  issues: write         # Permite ao semantic-release comentar em issues fechadas pela release
+  pull-requests: write  # Permite ao semantic-release comentar nos PRs incluídos na release
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   NODE_VERSION: '>=22'
   VSIX_FILE: codelensai.vsix
 
 jobs:
-  app:
+  release:
+    name: "⚡ Release"
     uses: heliomarpm/reusable-workflows/.github/workflows/cd-semantic-release.yml@main
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     with:
-      project-path: 'src'
+      project-path: '.'
       semantic-release-dry-run: ${{ inputs.dry-run || false }}
       strict-conventional-commits: ${{ inputs.strict-mode != false }}
-      skip-version-file: false
-    #   release_strategy: "release-branch"
-    #   semantic_release_debug_mode: true
-    #   semantic_release_dry_run: false
-    #   strict_conventional_commits: false
+      changelog-title: |
+        # 📑 Changelog
+
+        Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
+
+        O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
+
 
   package:
-    name: Empacotar
+    name: "📦 Empacotar"
     runs-on: ubuntu-latest
     permissions:
       contents: write
