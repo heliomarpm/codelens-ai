@@ -3,6 +3,7 @@ import { cfg } from "../core/config";
 import { describe, getRuntime, lmAvailable, log } from "../core/runtime";
 import type { ActionType, Job, Outcome } from "../core/types";
 import { formatHint, isQuotaError } from "../utils/prompt";
+import { ProviderError } from "../utils/providers";
 import { extractCode, splitAnswer } from "../utils/text";
 import { deliver, prepare } from "./editor";
 import { selectProvider } from "./providers-ui";
@@ -60,10 +61,29 @@ export async function askModel(prompt: string, title: string, preferId?: string,
 	log(`usando modelo ${model.vendor}/${model.id}`);
 
 	const send = async (token: vscode.CancellationToken) => {
-		const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token);
-		let text = "";
-		for await (const chunk of response.text) text += chunk;
-		return token.isCancellationRequested ? undefined : text;
+		const configured = cfg().get<number>("timeoutSeconds", 0);
+		const timeoutMs = (configured > 0 ? configured : 120) * 1000;
+		const inner = new vscode.CancellationTokenSource();
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			inner.cancel();
+		}, timeoutMs);
+		const sub = token.onCancellationRequested(() => inner.cancel());
+		try {
+			const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, inner.token);
+			let text = "";
+			for await (const chunk of response.text) text += chunk;
+			if (timedOut) throw new ProviderError(`Tempo limite excedido (${Math.round(timeoutMs / 1000)} s) sem resposta do Copilot.`, "timeout");
+			return token.isCancellationRequested ? undefined : text;
+		} catch (err) {
+			if (timedOut) throw new ProviderError(`Tempo limite excedido (${Math.round(timeoutMs / 1000)} s) sem resposta do Copilot.`, "timeout");
+			throw err;
+		} finally {
+			clearTimeout(timer);
+			sub.dispose();
+			inner.dispose();
+		}
 	};
 	if (outer) return send(outer);
 	return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title, cancellable: true }, (_p, token) => send(token));

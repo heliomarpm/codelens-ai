@@ -45,8 +45,19 @@ vi.mock("vscode", () => {
 	class LanguageModelError extends Error {
 		code = "err";
 	}
+	class CancellationTokenSource {
+		public readonly token = {
+			isCancellationRequested: false,
+			onCancellationRequested: () => ({ dispose: () => {} }),
+		};
+		cancel() {
+			this.token.isCancellationRequested = true;
+		}
+		dispose() {}
+	}
 	return {
 		EventEmitter,
+		CancellationTokenSource,
 		Position,
 		Location,
 		Range,
@@ -118,8 +129,8 @@ vi.mock("vscode", () => {
 				return errorChoice;
 			},
 			setStatusBarMessage: () => {},
-			withProgress: async (_opts: unknown, task: (p: { report: () => void }, token: { isCancellationRequested: boolean }) => Promise<unknown>) =>
-				task({ report: () => {} }, { isCancellationRequested: false }),
+			withProgress: async (_opts: unknown, task: (p: { report: () => void }, token: { isCancellationRequested: boolean; onCancellationRequested: () => { dispose: () => void } }) => Promise<unknown>) =>
+				task({ report: () => {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) }),
 		},
 	};
 });
@@ -219,7 +230,9 @@ describe("execution/copilot", () => {
 		await expect(askModel("hi", "t")).rejects.toThrow("Nenhum modelo");
 
 		lmModels = [makeModel("m1", "resposta")];
-		expect(await askModel("hi", "t", undefined, { isCancellationRequested: false } as vscode.CancellationToken)).toBe("resposta");
+		expect(
+			await askModel("hi", "t", undefined, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) } as unknown as vscode.CancellationToken)
+		).toBe("resposta");
 
 		configValues.set("modelId", "inexistente");
 		lmModels = [makeModel("m1", "r1"), makeModel("m2", "r2")];
