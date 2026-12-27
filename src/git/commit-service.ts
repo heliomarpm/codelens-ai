@@ -15,23 +15,25 @@ Estas regras são somadas às configurações do CodeLens AI e prevalecem sobre 
 O emoji e o idioma são controlados por \`codelensAi.commit.emoji\` e \`codelensAi.commit.language\`.
 
 **Commits atômicos**: uma mudança lógica coesa por commit. Não misture refatoração, formatação e regra de negócio no mesmo commit; isso impede cherry-pick e rollback seguros.
+
 **Conventional Commits** (quando o projeto os usa): \`tipo(escopo opcional): descrição no imperativo\` com assunto de até ~72 caracteres.
 
 - Tipos: \`feat\`, \`fix\`, \`docs\`, \`style\`, \`refactor\`, \`perf\`, \`test\`, \`build\`, \`ci\`, \`chore\`, \`revert\`.
 - Quebra de contrato: \`!\` após o tipo (\`feat(api)!:\`) ou rodapé \`BREAKING CHANGE:\`.
 - Rodapés: "Refs: T-NNN" para tarefas e "Closes #142" para issues, quando existirem.
 - Corpo em tópicos "- " com o porquê da mudança, apenas quando ajudar.
-- Exemplo:
-	\`\`\`text
-	feat(billing): verifica assinatura do webhook
 
-	- Valida HMAC-SHA256 com comparação em tempo constante
-	- Tolera 5 minutos de diferença de relógio contra replay
-	- Inclui testes para assinatura inválida
+Exemplo:
+\`\`\`text
+feat(billing): verifica assinatura do webhook
 
-	Refs: T-005
-	Closes #142
-	\`\`\`
+- Valida HMAC-SHA256 com comparação em tempo constante
+- Tolera 5 minutos de diferença de relógio contra replay
+- Inclui testes para assinatura inválida
+
+Refs: T-005
+Closes #142
+\`\`\`
 `;
 
 let commitCts: vscode.CancellationTokenSource | undefined;
