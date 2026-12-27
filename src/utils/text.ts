@@ -78,11 +78,47 @@ export function findPyDocstring(lines: string[], sig: number, endLine: number): 
 	return { sigEnd, bodyIndent, doc: { start: k, end: Math.min(e, endLine) } };
 }
 
+interface CodeFenceSpan {
+	contentStart: number;
+	contentEnd: number;
+	blockStart: number;
+	blockEnd: number;
+}
+
+/**
+ * Localiza o primeiro bloco de código fenced (3+ crases), exigindo que o fechamento esteja
+ * em sua própria linha — evitando corte prematuro em crases internas como ` * ```ts` dentro de `@example`.
+ */
+function findCodeFence(text: string): CodeFenceSpan | undefined {
+	const openRe = /^[ \t]*(`{3,})[\w+#.-]*[ \t]*(?:\n|$)/gm;
+	const open = openRe.exec(text);
+	if (!open) return undefined;
+
+	const fenceLen = open[1].length;
+	const contentStart = open.index + open[0].length;
+	const closeRe = new RegExp(`^[ \\t]*\`{${fenceLen},}[ \\t]*(?:\\n|$)`, "gm");
+	closeRe.lastIndex = contentStart;
+	const close = closeRe.exec(text);
+	if (close) {
+		return {
+			blockStart: open.index,
+			contentStart,
+			contentEnd: close.index,
+			blockEnd: close.index + close[0].length,
+		};
+	}
+	return {
+		blockStart: open.index,
+		contentStart,
+		contentEnd: text.length,
+		blockEnd: text.length,
+	};
+}
+
 export function extractCode(response: string): string {
 	const text = response.replace(/\r\n/g, "\n");
-	const closed = text.match(/```[\w+#.-]*\n([\s\S]*?)```/);
-	const open = text.match(/```[\w+#.-]*\n([\s\S]*)$/);
-	const code = closed ? closed[1] : open ? open[1] : text;
+	const fence = findCodeFence(text);
+	const code = fence ? text.slice(fence.contentStart, fence.contentEnd) : text;
 	return code.replace(/\s+$/, "");
 }
 
@@ -122,16 +158,12 @@ export function applyLineEdit(lines: string[], e: LineEdit): string[] {
 /** Separa a resposta do chat em código (primeiro bloco) e explicação (o resto). */
 export function splitAnswer(response: string): { code: string; explanation: string } {
 	const text = response.replace(/\r\n/g, "\n");
-	const closed = /```[\w+#.-]*\n([\s\S]*?)```/.exec(text);
-	if (closed) {
-		return {
-			code: closed[1].replace(/\s+$/, ""),
-			explanation: (text.slice(0, closed.index) + text.slice(closed.index + closed[0].length)).trim(),
-		};
-	}
-	const open = /```[\w+#.-]*\n([\s\S]*)$/.exec(text);
-	if (open) return { code: open[1].replace(/\s+$/, ""), explanation: text.slice(0, open.index).trim() };
-	return { code: "", explanation: text.trim() };
+	const fence = findCodeFence(text);
+	if (!fence) return { code: "", explanation: text.trim() };
+	return {
+		code: text.slice(fence.contentStart, fence.contentEnd).replace(/\s+$/, ""),
+		explanation: (text.slice(0, fence.blockStart) + text.slice(fence.blockEnd)).trim(),
+	};
 }
 
 const TEST_ATTR = /^\s*(\[(Fact|Theory|Test|TestMethod|DataTestMethod|TestCase|TestFixture|TestClass)\b|#\[(Test|DataProvider)\b|@(Test|ParameterizedTest|pytest\.))/;

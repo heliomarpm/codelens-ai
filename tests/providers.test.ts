@@ -11,6 +11,7 @@ import {
 	PRESETS,
 	ProviderError,
 	parseResponse,
+	supportsReasoningEffort,
 } from "../src/utils/providers";
 
 const call = (over: object = {}) => ({ protocol: "openai" as const, baseUrl: "https://api.example.com/v1/", apiKey: "k", model: "m", maxTokens: 100, ...over });
@@ -31,6 +32,14 @@ describe("providers", () => {
 		expect(PRESETS.gemini.baseUrl).toBe("https://generativelanguage.googleapis.com/v1beta/openai/");
 		expect(PRESETS.deepseek.baseUrl).toBe("https://api.deepseek.com");
 		expect(PRESETS.ollama.needsKey).toBe(false);
+		expect(PRESETS.groq.needsKey).toBe(true);
+		expect(PRESETS.openrouter.needsKey).toBe(true);
+		expect(PRESETS.cerebras.needsKey).toBe(true);
+		expect(PRESETS.codestral.needsKey).toBe(true);
+		expect(PRESETS.mistral.needsKey).toBe(true);
+		for (const [id, preset] of Object.entries(PRESETS)) {
+			if (id !== "custom") expect(() => assertSafeBaseUrl(preset.baseUrl)).not.toThrow();
+		}
 
 		// buildRequest
 		const a = buildRequest(call({ protocol: "anthropic", baseUrl: "https://api.anthropic.com" }), "oi");
@@ -42,7 +51,18 @@ describe("providers", () => {
 		expect(o.url).toBe("https://api.example.com/v1/chat/completions");
 		expect(o.headers.authorization).toBe("Bearer k");
 		expect("max_tokens" in JSON.parse(o.body)).toBe(false);
+		expect("reasoning_effort" in JSON.parse(o.body)).toBe(false);
 		expect("authorization" in buildRequest(call({ apiKey: undefined }), "x").headers).toBe(false);
+
+		// reasoning_effort: envia "low" automaticamente em modelos de raciocínio compatíveis
+		expect(supportsReasoningEffort("o3-mini")).toBe(true);
+		expect(supportsReasoningEffort("openai/o4-mini")).toBe(true);
+		expect(supportsReasoningEffort("gpt-5")).toBe(true);
+		expect(supportsReasoningEffort("deepseek-reasoner")).toBe(true);
+		expect(supportsReasoningEffort("deepseek/deepseek-r1")).toBe(true);
+		expect(supportsReasoningEffort("gpt-4o-mini")).toBe(false);
+		expect(JSON.parse(buildRequest(call({ model: "o3-mini" }), "oi").body).reasoning_effort).toBe("low");
+		expect(JSON.parse(buildRequest(call({ model: "gpt-4o", reasoningEffort: "medium" }), "oi").body).reasoning_effort).toBe("medium");
 
 		// parseResponse
 		expect(parseResponse("anthropic", { content: [{ type: "text", text: "a" }, { type: "thinking" }, { type: "text", text: "b" }], stop_reason: "end_turn" })).toEqual({
@@ -117,6 +137,9 @@ describe("providers", () => {
 		expect(
 			await listModels({ protocol: "openai", baseUrl: "http://localhost:11434/v1" }, { fetchImpl: reply(200, { models: ["llama3", { name: "qwen" }, { id: "" }, 42] }) })
 		).toEqual(["llama3", "qwen"]);
+		expect(
+			await listModels({ protocol: "openai", baseUrl: "https://api.example.com/v1" }, { fetchImpl: reply(200, [{ id: "m-arr-2" }, { id: "m-arr-1" }]) })
+		).toEqual(["m-arr-1", "m-arr-2"]);
 
 		// parseResponse com content em array e isTransientError
 		expect(parseResponse("openai", { choices: [{ message: { content: [{ text: "p1" }, { text: "p2" }] }, finish_reason: "stop" }] }).text).toBe("p1p2");

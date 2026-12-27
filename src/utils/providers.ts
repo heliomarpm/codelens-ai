@@ -1,7 +1,7 @@
 // Chamadas a provedores de IA por API (sem dependência do VS Code, para poder ser testado).
 
 export type Protocol = "openai" | "anthropic";
-export type ApiProviderId = "anthropic" | "openai" | "gemini" | "deepseek" | "ollama" | "custom";
+export type ApiProviderId = "anthropic" | "openai" | "gemini" | "deepseek" | "groq" | "openrouter" | "cerebras" | "codestral" | "mistral" | "ollama" | "custom";
 
 export interface ProviderPreset {
 	label: string;
@@ -20,6 +20,11 @@ export const PRESETS: Record<ApiProviderId, ProviderPreset> = {
 		needsKey: true,
 	},
 	deepseek: { label: "DeepSeek", protocol: "openai", baseUrl: "https://api.deepseek.com", needsKey: true },
+	groq: { label: "Groq", protocol: "openai", baseUrl: "https://api.groq.com/openai/v1", needsKey: true },
+	openrouter: { label: "OpenRouter", protocol: "openai", baseUrl: "https://openrouter.ai/api/v1", needsKey: true },
+	cerebras: { label: "Cerebras", protocol: "openai", baseUrl: "https://api.cerebras.ai/v1", needsKey: true },
+	codestral: { label: "Codestral", protocol: "openai", baseUrl: "https://codestral.mistral.ai/v1", needsKey: true },
+	mistral: { label: "Mistral", protocol: "openai", baseUrl: "https://api.mistral.ai/v1", needsKey: true },
 	ollama: { label: "Ollama (local)", protocol: "openai", baseUrl: "http://localhost:11434/v1", needsKey: false },
 	custom: { label: "Outro (compatível)", protocol: "openai", baseUrl: "", needsKey: false },
 };
@@ -30,9 +35,18 @@ export interface ProviderTarget {
 	apiKey?: string;
 }
 
+export type ReasoningEffort = "low" | "medium" | "high";
+
 export interface ProviderCall extends ProviderTarget {
 	model: string;
 	maxTokens: number;
+	reasoningEffort?: ReasoningEffort;
+}
+
+const REASONING_MODEL_RE = /(?:^|\/)(o[134](?:[-_.]|$)|gpt-5(?:[-_.]|$)|deepseek-r1|deepseek-reasoner)/i;
+
+export function supportsReasoningEffort(model: string): boolean {
+	return REASONING_MODEL_RE.test(model.trim());
 }
 
 export type ErrorCode = "auth" | "quota" | "model" | "network" | "timeout" | "truncated" | "cancelled" | "config" | "http";
@@ -80,8 +94,9 @@ export function assertSafeBaseUrl(baseUrl: string): void {
 	}
 }
 
-function headersFor(t: ProviderTarget): Record<string, string> {
-	const h: Record<string, string> = { "content-type": "application/json" };
+function headersFor(t: ProviderTarget, withJsonBody = true): Record<string, string> {
+	const h: Record<string, string> = { "user-agent": "codelens-ai" };
+	if (withJsonBody) h["content-type"] = "application/json";
 	if (t.protocol === "anthropic") {
 		h["anthropic-version"] = ANTHROPIC_VERSION;
 		if (t.apiKey) h["x-api-key"] = t.apiKey;
@@ -104,10 +119,16 @@ export function buildRequest(call: ProviderCall, prompt: string) {
 		};
 	}
 	// OpenAI-compatível: não envia limite de tokens (nomes do parâmetro variam entre provedores).
+	const payload: Record<string, unknown> = {
+		model: call.model,
+		messages: [{ role: "user", content: prompt }],
+	};
+	const effort = call.reasoningEffort ?? (supportsReasoningEffort(call.model) ? "low" : undefined);
+	if (effort) payload.reasoning_effort = effort;
 	return {
 		url: joinUrl(call.baseUrl, "/chat/completions"),
 		headers: headersFor(call),
-		body: JSON.stringify({ model: call.model, messages: [{ role: "user", content: prompt }] }),
+		body: JSON.stringify(payload),
 	};
 }
 
@@ -222,7 +243,7 @@ export async function generate(call: ProviderCall, prompt: string, opts: Request
 export async function listModels(target: ProviderTarget, opts: RequestOptions = {}): Promise<string[]> {
 	assertSafeBaseUrl(target.baseUrl);
 	const url = target.protocol === "anthropic" ? joinUrl(target.baseUrl, "/v1/models?limit=100") : joinUrl(target.baseUrl, "/models");
-	const raw = await request(url, { method: "GET", headers: headersFor(target) }, target.baseUrl, opts);
+	const raw = await request(url, { method: "GET", headers: headersFor(target, false) }, target.baseUrl, opts);
 	let data: unknown;
 	try {
 		data = JSON.parse(raw);
@@ -230,7 +251,13 @@ export async function listModels(target: ProviderTarget, opts: RequestOptions = 
 		throw new ProviderError("A lista de modelos não é um JSON válido.", "http");
 	}
 	const root = isRecord(data) ? data : {};
-	const items: unknown[] = Array.isArray(root.data) ? root.data : Array.isArray(root.models) ? root.models : [];
+	const items: unknown[] = Array.isArray(data)
+		? data
+		: Array.isArray(root.data)
+			? root.data
+			: Array.isArray(root.models)
+				? root.models
+				: [];
 	const ids = items
 		.map((m) => (typeof m === "string" ? m : isRecord(m) ? (m.id ?? m.name) : undefined))
 		.filter((x): x is string => typeof x === "string" && x.length > 0)

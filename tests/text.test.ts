@@ -80,6 +80,27 @@ describe("text", () => {
 		expect(extractCode("Claro!\n```php\n<?php\necho 1;\n```\nfim")).toBe("<?php\necho 1;");
 		expect(extractCode("```ts\nlet a = 1;\n")).toBe("let a = 1;");
 		expect(extractCode("sem cerca")).toBe("sem cerca");
+
+		// Regressão: JSDoc com @example contendo crases triplas (` * ```ts ... * ``` `) não pode truncar o comentário
+		const jsdocWithExample = [
+			"```ts",
+			"/**",
+			" * Determina o provedor atual.",
+			" * @example",
+			" * ```ts",
+			" * const p = currentProvider();",
+			" * ```",
+			" */",
+			"```",
+			"Explicação curta.",
+		].join("\n");
+		const expectedDoc = ["/**", " * Determina o provedor atual.", " * @example", " * ```ts", " * const p = currentProvider();", " * ```", " */"].join("\n");
+		expect(extractCode(jsdocWithExample)).toBe(expectedDoc);
+		expect(splitAnswer(jsdocWithExample)).toEqual({ code: expectedDoc, explanation: "Explicação curta." });
+
+		// Cerca externa de 4 crases contendo cerca interna de 3 crases em linha própria
+		const fourBackticks = ["````md", "exemplo:", "```ts", "const x = 1;", "```", "````"].join("\n");
+		expect(extractCode(fourBackticks)).toBe(["exemplo:", "```ts", "const x = 1;", "```"].join("\n"));
 		expect(dedent("    a\n      b\n\n    c")).toBe("a\n  b\n\nc");
 		expect(indentBlock("a\n\nb", "  ")).toBe("  a\n\n  b");
 		expect(identOf("toCents(float) : int")).toBe("toCents");
