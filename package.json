@@ -84,6 +84,10 @@
       {
         "command": "codelensAi.commit.discardPlan",
         "title": "CodeLens AI: Descartar o plano de commits"
+      },
+      {
+        "command": "codelensAi.commit.prDescription",
+        "title": "CodeLens AI: Gerar descrição de Pull Request / Release Notes"
       }
     ],
     "chatParticipants": [
@@ -756,6 +760,11 @@
           "command": "codelensAi.commit.editInstructions",
           "when": "scmProvider == git",
           "group": "1_codelensai@2"
+        },
+        {
+          "command": "codelensAi.commit.prDescription",
+          "when": "scmProvider == git",
+          "group": "1_codelensai@3"
         }
       ],
       "commandPalette": [

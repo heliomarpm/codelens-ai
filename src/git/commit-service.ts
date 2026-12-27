@@ -103,7 +103,7 @@ async function callProviderText(
 }
 
 /** Texto único (sem aplicar nada no código), usando o provedor configurado ou o fallback automático se elegível. */
-async function completeText(
+export async function completeText(
 	prompt: string,
 	title: string,
 	override: { provider?: string; model?: string } = {},
