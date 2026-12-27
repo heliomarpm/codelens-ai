@@ -36,6 +36,14 @@ export function effectiveChoice(overrideProvider?: string): ProviderChoice {
 	return w === "copilot" || w in providers.PRESETS ? (w as ProviderChoice) : "copilot";
 }
 
+/** Provedor/modelo secundário configurado para fallback automático (undefined quando desativado ou inválido). */
+export function fallbackChoice(): { provider: ProviderChoice; model?: string } | undefined {
+	const raw = cfg().get<string>("fallbackProvider", "").trim();
+	if (!raw || (raw !== "copilot" && !(raw in providers.PRESETS))) return undefined;
+	const model = cfg().get<string>("fallbackModel", "").trim() || undefined;
+	return { provider: raw as ProviderChoice, model };
+}
+
 export function providerSettings(id: providers.ApiProviderId): ProviderSettings {
 	return cfg().get<Record<string, ProviderSettings>>("providers", {})[id] ?? {};
 }

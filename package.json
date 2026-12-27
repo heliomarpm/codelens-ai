@@ -126,6 +126,26 @@
           "default": false,
           "description": "(Provedor Copilot) Se a geração direta falhar, abre o chat automaticamente em vez de mostrar o erro com opções."
         },
+        "codelensAi.fallbackProvider": {
+          "type": "string",
+          "enum": [
+            "",
+            "copilot",
+            "anthropic",
+            "openai",
+            "gemini",
+            "deepseek",
+            "ollama",
+            "custom"
+          ],
+          "default": "",
+          "description": "Provedor secundário usado automaticamente se o principal falhar por cota (429/402), erro 5xx, rede ou timeout. Vazio = sem fallback."
+        },
+        "codelensAi.fallbackModel": {
+          "type": "string",
+          "default": "",
+          "description": "Modelo usado com codelensAi.fallbackProvider (vazio = modelo padrão do provedor de fallback)."
+        },
         "codelensAi.chatCommand": {
           "type": "string",
           "default": "workbench.action.chat.open",
@@ -808,6 +828,8 @@
       "description": "Em workspaces não confiáveis, provedor e ações não podem ser definidos pelo projeto.",
       "restrictedConfigurations": [
         "codelensAi.provider",
+        "codelensAi.fallbackProvider",
+        "codelensAi.fallbackModel",
         "codelensAi.actions",
         "codelensAi.actionOverrides",
         "codelensAi.commit.provider",

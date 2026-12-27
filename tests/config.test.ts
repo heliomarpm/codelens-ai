@@ -23,7 +23,7 @@ vi.mock("vscode", () => ({
 	},
 }));
 
-import { activeActions, currentProvider, effectiveChoice, migrateOldSettings, resolveTarget, secretKey, timeoutFor } from "../src/core/config";
+import { activeActions, currentProvider, effectiveChoice, fallbackChoice, migrateOldSettings, resolveTarget, secretKey, timeoutFor } from "../src/core/config";
 
 describe("core/config", () => {
 	beforeEach(() => {
@@ -106,5 +106,15 @@ describe("core/config", () => {
 		expect(updatedCalls[0].key).toBe("minLines");
 		expect(updatedCalls[0].value).toBe(5);
 		expect(state.get("migratedFromCleanLens")).toBe(true);
+	});
+
+	it("fallbackChoice retorna undefined quando vazio/inválido e objeto quando configurado", () => {
+		expect(fallbackChoice()).toBeUndefined();
+		configStore.set("codelensAi", { fallbackProvider: "invalido" });
+		expect(fallbackChoice()).toBeUndefined();
+		configStore.set("codelensAi", { fallbackProvider: "deepseek", fallbackModel: "deepseek-chat" });
+		expect(fallbackChoice()).toEqual({ provider: "deepseek", model: "deepseek-chat" });
+		configStore.set("codelensAi", { fallbackProvider: "copilot", fallbackModel: "   " });
+		expect(fallbackChoice()).toEqual({ provider: "copilot", model: undefined });
 	});
 });

@@ -4,6 +4,7 @@ import {
 	buildRequest,
 	type FetchLike,
 	generate,
+	isFallbackEligibleError,
 	isTransientError,
 	listModels,
 	mapHttpError,
@@ -131,5 +132,12 @@ describe("providers", () => {
 		expect(isTransientError(new Error("ECONNRESET"))).toBe(true);
 		expect(isTransientError(new Error("quota exceeded"))).toBe(false);
 		expect(isTransientError("network error")).toBe(true);
+
+		expect(isFallbackEligibleError(new ProviderError("quota", "quota", 429))).toBe(true);
+		expect(isFallbackEligibleError(new ProviderError("billing", "quota", 402))).toBe(true);
+		expect(isFallbackEligibleError(new ProviderError("timeout", "timeout"))).toBe(true);
+		expect(isFallbackEligibleError(new ProviderError("503", "http", 503))).toBe(true);
+		expect(isFallbackEligibleError(new ProviderError("cancel", "cancelled"))).toBe(false);
+		expect(isFallbackEligibleError(new ProviderError("auth", "auth", 401))).toBe(false);
 	});
 });

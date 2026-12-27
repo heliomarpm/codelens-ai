@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { API_IDS, cfg, currentProvider, PROVIDER_LABEL, providerSettings, resolveTarget, secretKey, timeoutFor } from "../core/config";
+import { API_IDS, cfg, currentProvider, fallbackChoice, PROVIDER_LABEL, providerSettings, resolveTarget, secretKey, timeoutFor } from "../core/config";
 import { describe, getRuntime, lmAvailable, log } from "../core/runtime";
 import type { Job, ProviderChoice, ProviderSettings } from "../core/types";
 import { formatHint } from "../utils/prompt";
@@ -245,8 +245,24 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 		});
 	} catch (err) {
 		if (err instanceof providers.ProviderError && err.code === "cancelled") return;
-		await reportApiError(job, id, err, onRetry);
-		return;
+		const fb = providers.isFallbackEligibleError(err) ? fallbackChoice() : undefined;
+		if (fb && fb.provider !== "copilot" && (fb.provider !== id || (fb.model && fb.model !== job.action.model))) {
+			log(`API ${id}: alternando para fallback ${PROVIDER_LABEL[fb.provider]}${fb.model ? ` (${fb.model})` : ""} após erro: ${describe(err)}`);
+			try {
+				result = await executeApiGeneration(fb.provider, prompt, {
+					modelOverride: fb.model,
+					title: `CodeLens AI · ${job.action.title} · ${job.name} (fallback)`,
+					logContext: `API fallback: ${job.action.id} em ${job.name}`,
+				});
+			} catch (fbErr) {
+				if (fbErr instanceof providers.ProviderError && fbErr.code === "cancelled") return;
+				await reportApiError(job, fb.provider, fbErr, onRetry);
+				return;
+			}
+		} else {
+			await reportApiError(job, id, err, onRetry);
+			return;
+		}
 	}
 	if (!result) return;
 

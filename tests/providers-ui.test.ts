@@ -350,4 +350,28 @@ describe("execution/providers-ui", () => {
 		inputBoxQueue = [undefined];
 		expect(await executeApiGeneration("openai", "hi", { title: "T" })).toBeUndefined();
 	});
+
+	it("runApi alterna automaticamente para fallbackProvider em erro de cota (429)", async () => {
+		configValues.set("providers", { openai: { model: "gpt-4o" }, ollama: { model: "qwen2.5-coder" } });
+		configValues.set("fallbackProvider", "ollama");
+		configValues.set("fallbackModel", "qwen2.5-coder");
+		secretsStore.set("codelensAi.apiKey.openai", "sk-ok");
+
+		let callCount = 0;
+		fetchMock = async (url: string) => {
+			callCount++;
+			if (url.includes("openai.com")) {
+				return { ok: false, status: 429, text: async () => '{"error":{"message":"Quota exceeded"}}' };
+			}
+			return {
+				ok: true,
+				status: 200,
+				text: async () => JSON.stringify({ choices: [{ message: { content: "```ts\nfunction fn() { return 42; }\n```" }, finish_reason: "stop" }] }),
+			};
+		};
+
+		await runApi(makeJob(), "openai", async () => {});
+		expect(callCount).toBe(2);
+		expect(errorMessages).toHaveLength(0);
+	});
 });

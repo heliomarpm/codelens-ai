@@ -257,3 +257,13 @@ export function isTransientError(err: unknown): boolean {
 	if (/credit|quota|limit|permission|blocked|auth/i.test(msg)) return false;
 	return /ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|fetch failed|socket hang up|network|timed? ?out|\b5\d\d\b/i.test(msg);
 }
+
+/** Falhas que justificam alternar automaticamente para outro provedor/modelo de fallback. */
+export function isFallbackEligibleError(err: unknown): boolean {
+	if (err instanceof ProviderError) {
+		if (err.code === "quota" || err.code === "timeout" || err.code === "network") return true;
+		if (err.code === "http") return err.status === undefined || err.status >= 500;
+		return false;
+	}
+	return isTransientError(err);
+}

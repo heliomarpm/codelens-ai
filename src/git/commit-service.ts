@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as commit from "../commands/commit";
-import { cfg, effectiveChoice, PROVIDER_LABEL } from "../core/config";
+import { cfg, effectiveChoice, fallbackChoice, PROVIDER_LABEL } from "../core/config";
 import { describe, getRuntime, log } from "../core/runtime";
 import type { ProviderChoice } from "../core/types";
 import { askModel, selectCopilotModel } from "../execution/copilot";
@@ -83,7 +83,26 @@ export function cancelCommit(): void {
 	}
 }
 
-/** Texto único (sem aplicar nada no código), usando o provedor configurado ou o específico do commit. */
+async function callProviderText(
+	choice: ProviderChoice,
+	prompt: string,
+	title: string,
+	model?: string,
+	outer?: vscode.CancellationToken
+): Promise<{ text: string; label: string } | undefined> {
+	if (choice === "copilot") {
+		const text = await askModel(prompt, title, model || undefined, outer);
+		return text === undefined ? undefined : { text, label: PROVIDER_LABEL.copilot };
+	}
+	return executeApiGeneration(choice, prompt, {
+		modelOverride: model,
+		title,
+		outerToken: outer,
+		logContext: "commit",
+	});
+}
+
+/** Texto único (sem aplicar nada no código), usando o provedor configurado ou o fallback automático se elegível. */
 async function completeText(
 	prompt: string,
 	title: string,
@@ -91,16 +110,15 @@ async function completeText(
 	outer?: vscode.CancellationToken
 ): Promise<{ text: string; label: string } | undefined> {
 	const choice = effectiveChoice(override.provider);
-	if (choice === "copilot") {
-		const text = await askModel(prompt, title, override.model || undefined, outer);
-		return text === undefined ? undefined : { text, label: PROVIDER_LABEL.copilot };
+	try {
+		return await callProviderText(choice, prompt, title, override.model, outer);
+	} catch (err) {
+		if (outer?.isCancellationRequested || !providers.isFallbackEligibleError(err)) throw err;
+		const fb = fallbackChoice();
+		if (!fb || (fb.provider === choice && (!fb.model || fb.model === override.model))) throw err;
+		log(`commit: alternando de ${PROVIDER_LABEL[choice]} para fallback ${PROVIDER_LABEL[fb.provider]}${fb.model ? ` (${fb.model})` : ""} após erro: ${describe(err)}`);
+		return callProviderText(fb.provider, prompt, title, fb.model, outer);
 	}
-	return executeApiGeneration(choice, prompt, {
-		modelOverride: override.model,
-		title,
-		outerToken: outer,
-		logContext: "commit",
-	});
 }
 
 export async function loadCommitInstructions(repo: GitRepository): Promise<string> {
