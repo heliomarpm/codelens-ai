@@ -1,6 +1,6 @@
 # Backlog de Tarefas (`TASKS.md`)
 
-> Atualizado em: 2026-12-27 · Progresso: 66% (10/15 concluídas)
+> Atualizado em: 2026-12-27 · Progresso: 68% (11/16 concluídas)
 
 ## Fila de implementação (pendentes)
 
@@ -103,6 +103,13 @@
   - **Motivo:** ampliar as alternativas nativas sem depender apenas do Gemini Free Tier (ex.: **Groq**, **OpenRouter** com modelos `:free`, **Cerebras**, **Mistral**, **GitHub Models** e/ou **LM Studio** local).
   - **Referencia:** [src/utils/providers.ts](../src/utils/providers.ts), [src/core/config.ts](../src/core/config.ts), [package.json](../package.json), [README.md](../README.md), [README.pt-Br.md](../README.pt-Br.md)
   - **Criterio de aceite (DoD):** novos presets adicionados em `PRESETS` (todos HTTPS ou `localhost`), enums atualizados em `package.json` (`provider`, `fallbackProvider`, `commit.provider`, `providers`, `actions`, `actionOverrides`), testes unitários cobrindo os novos presets em `tests/providers.test.ts` e `npm run test` / `npm run build` verdes.
+
+- [x] **T-016 · Documentar provedores suportados e ações disponíveis nos READMEs**
+  - **Origem:** `manual`
+  - **Dependências:** nenhuma (se `T-015` for concluída antes, já incluir os novos presets)
+  - **Motivo:** os arquivos `README.md` e `README.pt-Br.md` não listam os provedores suportados nem explicam cada ação/funcionalidade disponível (para que serve, por que usar e quando usar, ex.: Refatorar).
+  - **Referencia:** [README.md](../README.md), [README.pt-Br.md](../README.pt-Br.md), [src/utils/providers.ts](../src/utils/providers.ts), [package.json](../package.json)
+  - **Evidencia:** tabelas de ações (com para que serve, por que e quando usar) e de provedores suportados (alinhadas a `PRESETS` em `src/utils/providers.ts`) adicionadas em [README.md](../README.md) e [README.pt-Br.md](../README.pt-Br.md) em 2026-12-27 (alteração somente de documentação; testes não aplicáveis).
 
 ## Notas da Equipe
 

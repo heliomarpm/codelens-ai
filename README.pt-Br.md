@@ -46,13 +46,14 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 em funções de constantes (`const f = () => {}`) e em funções-propriedade (`foo: () => {}`).
 Para ter os botões no próprio objeto (como numa classe), inclua `"Object"` em `codelensAi.symbolKinds`.
 
-## Privacidade e telemetria
+## Segurança, privacidade e telemetria
 
-- A extensão **não coleta telemetria**.
-- Com o provedor **Copilot**, os trechos seguem as regras do GitHub Copilot. Com um provedor **por API**, o trecho selecionado
-  (e o seu prompt) é enviado ao provedor escolhido. O **Ollama** mantém tudo na sua máquina.
-- Chaves de API ficam no cofre seguro do VS Code (`SecretStorage`) e só são enviadas ao endereço do próprio provedor (HTTPS, ou
-  `localhost`). Se o código for do trabalho, confira a política da sua empresa antes de usar provedores externos.
+- **Armazenamento seguro de chaves de API:** as chaves são salvas exclusivamente no cofre criptografado do VS Code (**`SecretStorage`**), que usa o gerenciador de credenciais do sistema operacional (Windows Credential Manager, macOS Keychain ou Linux Secret Service/libsecret). Elas **nunca** são gravadas em `settings.json`, arquivos do workspace, logs ou código-fonte. Gerencie ou remova a qualquer momento com **CodeLens AI: Definir chave de API** e **CodeLens AI: Remover chave de API**.
+- **Transporte apenas via HTTPS:** cada chave é enviada somente para a URL do próprio provedor por **HTTPS** (`http://` é permitido estritamente para `localhost` / loopback).
+- **Proteção em workspaces não confiáveis:** configurações sensíveis (`provider`, `fallbackProvider`, `fallbackModel`, `actions`, `actionOverrides`, `commit.provider`, `commit.model`) são bloqueadas em workspaces não confiáveis. O endereço (`baseUrl`) e o `model` dos provedores são lidos apenas das configurações de usuário, nunca do repositório.
+- **Sem commit acidental de segredos:** arquivos sensíveis como `.env` e chaves privadas nunca são incluídos automaticamente pelo `splitAll`.
+- **Zero telemetria e zero dependências de runtime:** a extensão **não coleta telemetria** e não inclui pacotes de terceiros em tempo de execução.
+- **Fluxo de dados por provedor:** com o **Copilot**, os trechos seguem as regras do GitHub Copilot. Com um provedor **por API**, o trecho selecionado (e o prompt) é enviado ao provedor escolhido. O **Ollama** mantém tudo na sua máquina. Se o código for do trabalho, confira a política da sua empresa antes de usar provedores externos.
 
 ## Instalação local (.vsix)
 
@@ -64,6 +65,21 @@ Versões novas atualizam a instalação existente.
 Na linha: **Refatorar · Otimizar · Clean Code · Documentar · Testes · Mais…**
 Em **Mais…**: Explicar, Revisar, Reforçar, Segurança, Tipar/Modernizar, Dividir método e Instrução livre
 (abre uma caixa de texto; o prompt usa a variável `{{input}}`). Qualquer ação com `"more": true` vai para essa lista.
+
+| Ação (ID) | Onde | Para que serve | Por que / quando usar |
+| --- | --- | --- | --- |
+| **Refatorar** (`refactor`) | Na linha | Reorganiza a estrutura do código sem alterar o comportamento externo | Quando a função funciona, mas está difícil de ler, duplicada ou muito acoplada; melhora a manutenção |
+| **Otimizar** (`optimize`) | Na linha | Melhora eficiência de algoritmo, uso de memória ou trabalho redundante | Ao identificar loops lentos, alocações desnecessárias ou cálculos/consultas repetidas |
+| **Clean Code** (`clean`) | Na linha | Aplica boas práticas (nomes claros, blocos menores, retornos antecipados) | Antes de abrir um PR ou ao limpar código legado verboso ou confuso |
+| **Documentar** (`doc`) | Na linha | Gera ou atualiza comentários de documentação (`/** */`, `///`, docstrings Python) | Em APIs públicas, assinaturas complexas ou projetos que dependem de IntelliSense/docs geradas |
+| **Testes** (`test`) | Na linha | Gera testes unitários cobrindo casos principais e de borda | Logo após criar ou alterar lógica para evitar regressões e ampliar cobertura |
+| **Explicar** (`explain`) | Mais… | Explica passo a passo o que o trecho selecionado faz | Ao conhecer código novo no projeto ou entender lógica legada complexa |
+| **Revisar** (`review`) | Mais… | Faz um code review rápido apontando bugs, code smells e melhorias | Antes de commitar ou enviar um PR para capturar problemas cedo |
+| **Reforçar** (`harden`) | Mais… | Adiciona validações, tratamento de erros e checagens de borda | Em funções que lidam com entradas externas, I/O, valores nulos ou caminhos de falha |
+| **Segurança** (`security`) | Mais… | Revisa vulnerabilidades (injeção, falhas de auth, uso inseguro de dados) | Em autenticação, handlers de API, parsers, SQL/arquivos ou fluxos com dados sensíveis |
+| **Tipar/Modernizar** (`modernize`) | Mais… | Adiciona tipagem mais rígida e atualiza o código para recursos modernos da linguagem | Ao migrar código legado (ex.: JS → TS, sintaxe antiga) ou reforçar segurança de tipos |
+| **Dividir método** (`split`) | Mais… | Quebra uma função longa em funções auxiliares menores e coesas | Quando um método assume responsabilidades demais ou fica difícil de testar isoladamente |
+| **Instrução livre** (`custom`) | Mais… | Executa um prompt digitado por você (usando `{{input}}`) no símbolo selecionado | Para tarefas pontuais não cobertas pelas ações padrão |
 
 **Em código de teste** (arquivos que casam com `codelensAi.testFilePatterns`, métodos com `[Fact]`, `#[Test]`, `@test`
 ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hideInTests": true` em qualquer outra ação para o
@@ -107,13 +123,15 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
 
 `codelensAi.provider` (comando **CodeLens AI: Escolher provedor de IA**, global ou por workspace):
 
-| Provedor                     | Chave    | Observação                                                    |
-| ---------------------------- | -------- | ------------------------------------------------------------- |
-| **GitHub Copilot** (padrão)  | não      | `via: chat` usa o modelo do chat e explica no chat            |
-| Anthropic                    | sim      | API própria (Messages)                                        |
-| OpenAI, Gemini API, DeepSeek | sim      | protocolo compatível com OpenAI                               |
-| Ollama (local)               | não      | o código não sai da máquina; tempo limite maior               |
-| Outro                        | opcional | OpenRouter, LM Studio, Azure… (`codelensAi.providers.custom`) |
+| Provedor (ID)                | Chave    | Protocolo          | URL base padrão / Observação                                         |
+| ---------------------------- | -------- | ------------------ | -------------------------------------------------------------------- |
+| **GitHub Copilot** (`copilot`, padrão) | não | VS Code LM API | `via: chat` usa o modelo do chat e explica no chat |
+| **Anthropic** (`anthropic`)  | sim      | Messages (nativo)  | `https://api.anthropic.com`                                          |
+| **OpenAI** (`openai`)        | sim      | OpenAI-compatível  | `https://api.openai.com/v1`                                          |
+| **Gemini API** (`gemini`)    | sim      | OpenAI-compatível  | `https://generativelanguage.googleapis.com/v1beta/openai/`           |
+| **DeepSeek** (`deepseek`)    | sim      | OpenAI-compatível  | `https://api.deepseek.com`                                           |
+| **Ollama** (`ollama`)        | não      | OpenAI-compatível  | `http://localhost:11434/v1` — local, o código não sai da máquina     |
+| **Outro** (`custom`)         | opcional | OpenAI-compatível  | Configurado em `codelensAi.providers.custom` (OpenRouter, LM Studio, Azure…) |
 
 - **Chaves:** comando **Definir chave de API**. Ficam no cofre do VS Code, nunca no `settings.json`.
 - **Modelos:** **Escolher modelo** lista os modelos do próprio provedor (nenhum nome fixo, porque mudam rápido) ou aceita digitação.

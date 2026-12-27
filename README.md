@@ -40,11 +40,14 @@
 
 **TypeScript/JavaScript:** buttons also appear on object methods (`export const To = { method() {} }`), constant functions (`const f = () => {}`), and property functions (`foo: () => {}`). To display buttons on the object itself (like a class), add `"Object"` to `codelensAi.symbolKinds`.
 
-## Privacy and Telemetry
+## Security, Privacy, and Telemetry
 
-- This extension **does not collect telemetry**.
-- With the **Copilot** provider, snippets follow GitHub Copilot's policies. With an **API** provider, the selected snippet (and your prompt) is sent to that provider. **Ollama** keeps everything on your machine.
-- API keys are stored in VS Code's secure vault (`SecretStorage`) and are only sent to the provider's own URL (HTTPS, or `localhost`). If you are working on company code, check your organization's policy before using external providers.
+- **API keys are stored securely:** keys are saved exclusively in VS Code's encrypted vault (**`SecretStorage`**), backed by your operating system's credential manager (Windows Credential Manager, macOS Keychain, or Linux Secret Service/libsecret). They are **never** written to `settings.json`, workspace files, logs, or source code. Manage or remove them anytime with **CodeLens AI: Set API key** and **CodeLens AI: Clear API key**.
+- **HTTPS-only transport:** API keys are sent only to the configured provider's own URL over **HTTPS** (`http://` is strictly restricted to `localhost` / loopback).
+- **Untrusted workspace protection:** sensitive settings (`provider`, `fallbackProvider`, `fallbackModel`, `actions`, `actionOverrides`, `commit.provider`, `commit.model`) are blocked in untrusted workspaces. Provider `baseUrl` and `model` are always read from user settings only, never from a repository.
+- **No accidental secret commits:** secret files such as `.env` and private keys are never included automatically by `splitAll`.
+- **Zero telemetry & zero runtime dependencies:** the extension **does not collect telemetry** and ships with no third-party runtime packages.
+- **Data flow by provider:** with **Copilot**, snippets follow GitHub Copilot's policies. With an **API** provider, the selected snippet (and prompt) is sent to that provider. **Ollama** keeps everything on your machine. If you are working on company code, check your organization's policy before using external providers.
 
 ## Local Installation (.vsix)
 
@@ -54,6 +57,21 @@ Extensions › `⋯` menu › **Install from VSIX…**, or `code --install-exten
 
 Inline: **Refactor · Optimize · Clean Code · Document · Tests · More…**
 Under **More…**: Explain, Review, Harden, Security, Type/Modernize, Split method, and Custom instruction (opens an input box; the prompt uses the `{{input}}` variable). Any action with `"more": true` is placed in that menu.
+
+| Action (ID) | Where | What it's for | Why / when to use |
+| --- | --- | --- | --- |
+| **Refactor** (`refactor`) | Inline | Reorganizes code structure without changing external behavior | When a function works but is hard to read, duplicate, or tightly coupled; improves maintainability |
+| **Optimize** (`optimize`) | Inline | Improves algorithmic efficiency, memory usage, or redundant work | When you spot slow loops, unnecessary allocations, or repeated queries/computations |
+| **Clean Code** (`clean`) | Inline | Applies clean code principles (clear names, smaller blocks, early returns) | Before opening a PR or when tidying legacy code that feels noisy or verbose |
+| **Document** (`doc`) | Inline | Generates or updates doc comments (`/** */`, `///`, Python docstrings) | For public APIs, complex signatures, or codebases that rely on IntelliSense/generated docs |
+| **Tests** (`test`) | Inline | Generates unit tests covering normal and edge cases | Right after writing or modifying logic to prevent regressions and raise coverage |
+| **Explain** (`explain`) | More… | Describes step by step how the selected code works | When onboarding onto unfamiliar code or understanding complex legacy logic |
+| **Review** (`review`) | More… | Performs a quick code review pointing out bugs, smells, and improvements | Before committing or submitting a PR to catch issues early |
+| **Harden** (`harden`) | More… | Adds validation, error handling, and defensive edge-case checks | For functions dealing with external inputs, I/O, nullable values, or failure paths |
+| **Security** (`security`) | More… | Audits for vulnerabilities (injection, auth flaws, unsafe data handling) | On authentication, API handlers, parsers, SQL/file operations, or sensitive data flows |
+| **Type/Modernize** (`modernize`) | More… | Adds stricter typing and updates code to modern language idioms | When migrating legacy code (e.g., JS → TS, old syntax) or enforcing stricter type safety |
+| **Split method** (`split`) | More… | Breaks a long function into cohesive, well-named helper functions | When a method does too many things at once or is difficult to test in isolation |
+| **Custom instruction** (`custom`) | More… | Runs any prompt you type (using `{{input}}`) on the selected symbol | For one-off tasks not covered by the built-in actions |
 
 **In test code** (files matching `codelensAi.testFilePatterns`, methods decorated with `[Fact]`, `#[Test]`, `@test`, or named like `testFoo`/`FooTest`), the **Tests** action is hidden. Use `"hideInTests": true` on any other action for the same behavior. The keyboard command (**Pick action for current symbol**) still lists all actions.
 
@@ -89,13 +107,15 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 
 `codelensAi.provider` (command **CodeLens AI: Select AI provider**, global or per workspace):
 
-| Provider                     | API Key  | Notes                                                               |
-| ---------------------------- | -------- | ------------------------------------------------------------------- |
-| **GitHub Copilot** (default) | no       | `via: chat` uses the chat model and explains in chat                |
-| Anthropic                    | yes      | Native Messages API                                                 |
-| OpenAI, Gemini API, DeepSeek | yes      | OpenAI-compatible protocol                                          |
-| Ollama (local)               | no       | Code never leaves your machine; longer default timeout              |
-| Custom                       | optional | OpenRouter, LM Studio, Azure… (`codelensAi.providers.custom`)       |
+| Provider (ID)                | API Key  | Protocol           | Default Base URL / Notes                                            |
+| ---------------------------- | -------- | ------------------ | ------------------------------------------------------------------- |
+| **GitHub Copilot** (`copilot`, default) | no | VS Code LM API | `via: chat` uses the chat model and explains in chat |
+| **Anthropic** (`anthropic`)  | yes      | Native Messages    | `https://api.anthropic.com`                                         |
+| **OpenAI** (`openai`)        | yes      | OpenAI-compatible  | `https://api.openai.com/v1`                                         |
+| **Gemini API** (`gemini`)    | yes      | OpenAI-compatible  | `https://generativelanguage.googleapis.com/v1beta/openai/`          |
+| **DeepSeek** (`deepseek`)    | yes      | OpenAI-compatible  | `https://api.deepseek.com`                                          |
+| **Ollama** (`ollama`)        | no       | OpenAI-compatible  | `http://localhost:11434/v1` — local, code never leaves your machine |
+| **Custom** (`custom`)        | optional | OpenAI-compatible  | Configured via `codelensAi.providers.custom` (OpenRouter, LM Studio, Azure…) |
 
 - **Keys:** command **Set API key**. Stored in VS Code `SecretStorage`, never in `settings.json`.
 - **Models:** **Select model** lists available models from the provider (no hardcoded names) or accepts manual input.
