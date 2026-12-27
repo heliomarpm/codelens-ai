@@ -1,7 +1,7 @@
 <div id="top" align="center">
   <p>🇺🇸 English | 🇧🇷 <a href="README.pt-Br.md">Português</a></p>
 
-  <img src="https://github.com/heliomarpm/codelens-ai/blob/main/assets/logo.png" alt="CodeLens AI" width="128" />
+  <img src="./logo.png" alt="CodeLens AI" width="128" />
   <h1>
     CodeLens AI <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
@@ -114,8 +114,13 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 | **OpenAI** (`openai`)                   | yes      | OpenAI-compatible | `https://api.openai.com/v1`                                                  |
 | **Gemini API** (`gemini`)               | yes      | OpenAI-compatible | `https://generativelanguage.googleapis.com/v1beta/openai/`                   |
 | **DeepSeek** (`deepseek`)               | yes      | OpenAI-compatible | `https://api.deepseek.com`                                                   |
+| **Groq** (`groq`)                       | yes      | OpenAI-compatible | `https://api.groq.com/openai/v1` — fast free tier                            |
+| **OpenRouter** (`openrouter`)           | yes      | OpenAI-compatible | `https://openrouter.ai/api/v1` — supports `:free` models                     |
+| **Cerebras** (`cerebras`)               | yes      | OpenAI-compatible | `https://api.cerebras.ai/v1` — fast inference with free tier                 |
+| **Codestral** (`codestral`)             | yes      | OpenAI-compatible | `https://codestral.mistral.ai/v1` — Mistral code-focused model API           |
+| **Mistral** (`mistral`)                 | yes      | OpenAI-compatible | `https://api.mistral.ai/v1` — free tier available                            |
 | **Ollama** (`ollama`)                   | no       | OpenAI-compatible | `http://localhost:11434/v1` — local, code never leaves your machine          |
-| **Custom** (`custom`)                   | optional | OpenAI-compatible | Configured via `codelensAi.providers.custom` (OpenRouter, LM Studio, Azure…) |
+| **Custom** (`custom`)                   | optional | OpenAI-compatible | Configured via `codelensAi.providers.custom` (LM Studio, Azure, vLLM…)       |
 
 - **Keys:** command **Set API key**. Stored in VS Code `SecretStorage`, never in `settings.json`.
 - **Models:** **Select model** lists available models from the provider (no hardcoded names) or accepts manual input.

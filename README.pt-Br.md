@@ -1,7 +1,7 @@
 <div id="top" align="center">
   <p>🇺🇸 <a href="README.md">English</a> | 🇧🇷 Português</p>
 
-  <img src="https://github.com/heliomarpm/codelens-ai/blob/main/assets/logo.png" alt="Codelens AI" width="128" />
+  <img src="./logo.png" alt="Codelens AI" width="128" />
   <h1>
     Codelens AI <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
@@ -130,8 +130,13 @@ BREAKING CHANGE: o campo "cpf" foi removido; use "documento".
 | **OpenAI** (`openai`)                  | sim      | OpenAI-compatível | `https://api.openai.com/v1`                                                  |
 | **Gemini API** (`gemini`)              | sim      | OpenAI-compatível | `https://generativelanguage.googleapis.com/v1beta/openai/`                   |
 | **DeepSeek** (`deepseek`)              | sim      | OpenAI-compatível | `https://api.deepseek.com`                                                   |
+| **Groq** (`groq`)                      | sim      | OpenAI-compatível | `https://api.groq.com/openai/v1` — camada gratuita rápida                    |
+| **OpenRouter** (`openrouter`)          | sim      | OpenAI-compatível | `https://openrouter.ai/api/v1` — suporta modelos `:free`                     |
+| **Cerebras** (`cerebras`)              | sim      | OpenAI-compatível | `https://api.cerebras.ai/v1` — inferência rápida com camada gratuita         |
+| **Codestral** (`codestral`)            | sim      | OpenAI-compatível | `https://codestral.mistral.ai/v1` — API da Mistral focada em código          |
+| **Mistral** (`mistral`)                | sim      | OpenAI-compatível | `https://api.mistral.ai/v1` — camada gratuita disponível                     |
 | **Ollama** (`ollama`)                  | não      | OpenAI-compatível | `http://localhost:11434/v1` — local, o código não sai da máquina             |
-| **Outro** (`custom`)                   | opcional | OpenAI-compatível | Configurado em `codelensAi.providers.custom` (OpenRouter, LM Studio, Azure…) |
+| **Outro** (`custom`)                   | opcional | OpenAI-compatível | Configurado em `codelensAi.providers.custom` (LM Studio, Azure, vLLM…)       |
 
 - **Chaves:** comando **Definir chave de API**. Ficam no cofre do VS Code, nunca no `settings.json`.
 - **Modelos:** **Escolher modelo** lista os modelos do próprio provedor (nenhum nome fixo, porque mudam rápido) ou aceita digitação.
