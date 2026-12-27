@@ -27,7 +27,7 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 
 |                   Ações CodeLens na linha                    |                  Mensagens de commit no Source Control                  |
 | :----------------------------------------------------------: | :---------------------------------------------------------------------: |
-| ![Ações CodeLens na linha](./assets/screenshot-codelens.jpg) | ![Mensagem de commit no Source Control](./assets/screenshot-commit.jpg) |
+| ![Ações CodeLens na linha](./assets/screenshot-codelens.png) | ![Mensagem de commit no Source Control](./assets/screenshot-commit.png) |
 
 ## Início rápido
 
