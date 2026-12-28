@@ -20,7 +20,10 @@
   },
   "license": "MIT",
   "categories": [
+    "AI",
+    "Machine Learning",
     "Programming Languages",
+    "SCM Providers",
     "Other"
   ],
   "activationEvents": [
@@ -139,6 +142,11 @@
             "openai",
             "gemini",
             "deepseek",
+            "groq",
+            "openrouter",
+            "cerebras",
+            "mistral",
+            "codestral",
             "ollama",
             "custom"
           ],
@@ -278,6 +286,11 @@
                   "openai",
                   "gemini",
                   "deepseek",
+                  "groq",
+                  "openrouter",
+                  "cerebras",
+                  "codestral",
+                  "mistral",
                   "ollama",
                   "custom"
                 ],
@@ -429,6 +442,11 @@
             "openai",
             "gemini",
             "deepseek",
+            "groq",
+            "openrouter",
+            "cerebras",
+            "codestral",
+            "mistral",
             "ollama",
             "custom"
           ],
@@ -438,8 +456,13 @@
             "API da OpenAI (chave própria). Ações sempre diretas, sem chat.",
             "Gemini API pela rota compatível com OpenAI (chave própria). Ações sempre diretas.",
             "API do DeepSeek (chave própria). Ações sempre diretas.",
+            "API da Groq (camada gratuita rápida, compatível com OpenAI). Ações sempre diretas.",
+            "OpenRouter (suporta modelos :free, compatível com OpenAI). Ações sempre diretas.",
+            "API da Cerebras (inferência rápida com camada gratuita, compatível com OpenAI). Ações sempre diretas.",
+            "API do Codestral da Mistral (focado em código, compatível com OpenAI). Ações sempre diretas.",
+            "API da Mistral (camada gratuita, compatível com OpenAI). Ações sempre diretas.",
             "Modelo local via Ollama (sem chave; o código não sai da máquina). Ações sempre diretas.",
-            "Outro serviço compatível com OpenAI/Anthropic (OpenRouter, LM Studio, Azure…), configurado em codelensAi.providers.custom."
+            "Outro serviço compatível com OpenAI/Anthropic (LM Studio, Azure, vLLM…), configurado em codelensAi.providers.custom."
           ],
           "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens AI: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor."
         },
@@ -486,6 +509,66 @@
               }
             },
             "deepseek": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "groq": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "openrouter": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "cerebras": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "codestral": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "description": "Só HTTPS (ou HTTP em localhost)."
+                }
+              }
+            },
+            "mistral": {
               "type": "object",
               "properties": {
                 "model": {
@@ -598,6 +681,11 @@
                   "openai",
                   "gemini",
                   "deepseek",
+                  "groq",
+                  "openrouter",
+                  "cerebras",
+                  "codestral",
+                  "mistral",
                   "ollama",
                   "custom"
                 ]
@@ -697,6 +785,11 @@
             "openai",
             "gemini",
             "deepseek",
+            "groq",
+            "openrouter",
+            "cerebras",
+            "codestral",
+            "mistral",
             "ollama",
             "custom"
           ],
