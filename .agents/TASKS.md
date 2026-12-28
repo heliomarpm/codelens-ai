@@ -1,6 +1,6 @@
 # Backlog de Tarefas (`TASKS.md`)
 
-> Atualizado em: 2026-12-27 · Progresso: 75% (12/16 concluídas)
+> Atualizado em: 2026-12-27 · Progresso: 81% (13/16 concluídas)
 
 ## Fila de implementação (pendentes)
 
@@ -8,8 +8,7 @@
 | :---: | :------ | :---------------------------------------------------------------------- | :--------: |
 |   1   | `T-012` | Salvar histórico e reutilização da última mensagem de commit            |     P3     |
 |   2   | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande   |     P3     |
-|   3   | `T-011` | Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action) |     P3     |
-|   4   | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli`          |     P3     |
+|   3   | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli`          |     P3     |
 
 ## P1 — Alta
 
@@ -77,10 +76,11 @@
   - **Referencia:** [src/commands/pr.ts](../src/commands/pr.ts), [src/git/pr-service.ts](../src/git/pr-service.ts), [src/extension.ts](../src/extension.ts), [package.json](../package.json)
   - **Evidencia:** comando `codelensAi.commit.prDescription` implementado com menu em `scm/title`, reutilizando `completeText()` (com suporte a fallback automático); testes em [tests/pr.test.ts](../tests/pr.test.ts) e [tests/pr-service.test.ts](../tests/pr-service.test.ts); `npm run test` (17/17 arquivos, 86 testes), `typecheck` e `build` verdes.
 
-- [ ] **T-011 · Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action)**
+- [x] **T-011 · Adicionar ação "Explicar / Corrigir erro" em diagnósticos (Code Action)**
   - **Origem:** `manual`
   - **Motivo:** oferecer correção assistida por IA (💡) em linhas com erros/warnings de `vscode.languages.getDiagnostics`, aplicando via `Ctrl+Z` ou diff.
-  - **Referencia:** [src/extension.ts](../src/extension.ts), [src/execution/editor.ts](../src/execution/editor.ts)
+  - **Referencia:** [src/utils/diagnostics.ts](../src/utils/diagnostics.ts), [src/core/diagnostics.ts](../src/core/diagnostics.ts), [src/extension.ts](../src/extension.ts), [package.json](../package.json)
+  - **Evidencia:** `DiagnosticCodeActionProvider`, comandos `codelensAi.diagnostic.fix`/`explain`, helpers puros e testes em [tests/diagnostics.test.ts](../tests/diagnostics.test.ts); `npm run test` (18/18 arquivos, 88 testes), `typecheck` e `build` verdes.
 
 - [ ] **T-012 · Salvar histórico e reutilização da última mensagem de commit**
   - **Origem:** `manual`
