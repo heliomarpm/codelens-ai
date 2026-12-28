@@ -137,9 +137,10 @@ describe("providers", () => {
 		expect(
 			await listModels({ protocol: "openai", baseUrl: "http://localhost:11434/v1" }, { fetchImpl: reply(200, { models: ["llama3", { name: "qwen" }, { id: "" }, 42] }) })
 		).toEqual(["llama3", "qwen"]);
-		expect(
-			await listModels({ protocol: "openai", baseUrl: "https://api.example.com/v1" }, { fetchImpl: reply(200, [{ id: "m-arr-2" }, { id: "m-arr-1" }]) })
-		).toEqual(["m-arr-1", "m-arr-2"]);
+		expect(await listModels({ protocol: "openai", baseUrl: "https://api.example.com/v1" }, { fetchImpl: reply(200, [{ id: "m-arr-2" }, { id: "m-arr-1" }]) })).toEqual([
+			"m-arr-1",
+			"m-arr-2",
+		]);
 
 		// parseResponse com content em array e isTransientError
 		expect(parseResponse("openai", { choices: [{ message: { content: [{ text: "p1" }, { text: "p2" }] }, finish_reason: "stop" }] }).text).toBe("p1p2");

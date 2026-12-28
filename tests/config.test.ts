@@ -24,7 +24,6 @@ vi.mock("vscode", () => ({
 	},
 }));
 
-
 describe("core/config", () => {
 	beforeEach(() => {
 		configStore.clear();

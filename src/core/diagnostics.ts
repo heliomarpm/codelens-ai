@@ -111,9 +111,7 @@ export class DiagnosticCodeActionProvider implements vscode.CodeActionProvider {
 
 	provideCodeActions(doc: vscode.TextDocument, _range: vscode.Range | vscode.Selection, context: vscode.CodeActionContext): vscode.CodeAction[] {
 		if (!cfg().get<boolean>("enabled", true)) return [];
-		const target = context.diagnostics.find(
-			(d) => d.severity === vscode.DiagnosticSeverity.Error || d.severity === vscode.DiagnosticSeverity.Warning
-		);
+		const target = context.diagnostics.find((d) => d.severity === vscode.DiagnosticSeverity.Error || d.severity === vscode.DiagnosticSeverity.Warning);
 		if (!target) return [];
 
 		const label = target.severity === vscode.DiagnosticSeverity.Error ? "erro" : "aviso";
@@ -169,12 +167,7 @@ export class DiagnosticCodeActionProvider implements vscode.CodeActionProvider {
  * }
  * ```
  */
-export async function runDiagnosticAction(
-	mode: "fix" | "explain",
-	uri: vscode.Uri,
-	diag: vscode.Diagnostic,
-	dispatch: (job: Job) => Promise<void>
-): Promise<void> {
+export async function runDiagnosticAction(mode: "fix" | "explain", uri: vscode.Uri, diag: vscode.Diagnostic, dispatch: (job: Job) => Promise<void>): Promise<void> {
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const startLine = Math.max(0, diag.range.start.line - CONTEXT_LINES);
 	const endLine = Math.min(doc.lineCount - 1, diag.range.end.line + CONTEXT_LINES);
@@ -183,10 +176,7 @@ export async function runDiagnosticAction(
 	const snippet = lines.join("\n");
 	const file = vscode.workspace.asRelativePath(uri);
 	const info = toDiagnosticInfo(diag);
-	const prompt =
-		mode === "fix"
-			? buildDiagnosticFixPrompt(info, snippet, doc.languageId, file)
-			: buildDiagnosticExplainPrompt(info, snippet, doc.languageId, file);
+	const prompt = mode === "fix" ? buildDiagnosticFixPrompt(info, snippet, doc.languageId, file) : buildDiagnosticExplainPrompt(info, snippet, doc.languageId, file);
 
 	await dispatch({
 		uri,

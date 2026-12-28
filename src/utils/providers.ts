@@ -251,13 +251,7 @@ export async function listModels(target: ProviderTarget, opts: RequestOptions = 
 		throw new ProviderError("A lista de modelos não é um JSON válido.", "http");
 	}
 	const root = isRecord(data) ? data : {};
-	const items: unknown[] = Array.isArray(data)
-		? data
-		: Array.isArray(root.data)
-			? root.data
-			: Array.isArray(root.models)
-				? root.models
-				: [];
+	const items: unknown[] = Array.isArray(data) ? data : Array.isArray(root.data) ? root.data : Array.isArray(root.models) ? root.models : [];
 	const ids = items
 		.map((m) => (typeof m === "string" ? m : isRecord(m) ? (m.id ?? m.name) : undefined))
 		.filter((x): x is string => typeof x === "string" && x.length > 0)

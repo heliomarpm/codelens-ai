@@ -250,9 +250,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("codelensAi.more", more),
 		vscode.commands.registerCommand("codelensAi.pick", pick),
 		vscode.commands.registerCommand("codelensAi.diagnostic.fix", (uri: vscode.Uri, diag: vscode.Diagnostic) => runDiagnosticAction("fix", uri, diag, dispatch)),
-		vscode.commands.registerCommand("codelensAi.diagnostic.explain", (uri: vscode.Uri, diag: vscode.Diagnostic) =>
-			runDiagnosticAction("explain", uri, diag, dispatch)
-		),
+		vscode.commands.registerCommand("codelensAi.diagnostic.explain", (uri: vscode.Uri, diag: vscode.Diagnostic) => runDiagnosticAction("explain", uri, diag, dispatch)),
 		vscode.commands.registerCommand("codelensAi.selectModel", selectModel),
 		vscode.commands.registerCommand("codelensAi.selectProvider", selectProvider),
 		vscode.commands.registerCommand("codelensAi.commit.generate", (arg?: unknown) => generateCommitMessage(arg, splitCommits)),

@@ -1,14 +1,13 @@
 # Backlog de Tarefas (`TASKS.md`)
 
-> Atualizado em: 2026-12-27 · Progresso: 81% (13/16 concluídas)
+> Atualizado em: 2026-12-27 · Progresso: 87% (14/16 concluídas)
 
 ## Fila de implementação (pendentes)
 
 | Ordem | ID      | Tarefa                                                                  | Prioridade |
 | :---: | :------ | :---------------------------------------------------------------------- | :--------: |
-|   1   | `T-012` | Salvar histórico e reutilização da última mensagem de commit            |     P3     |
-|   2   | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande   |     P3     |
-|   3   | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli`          |     P3     |
+|   1   | `T-013` | Exibir pré-visualização de tamanho/tokens antes de enviar diff grande   |     P3     |
+|   2   | `T-014` | Adicionar smoke test de integração real com `@vscode/test-cli`          |     P3     |
 
 ## P1 — Alta
 
@@ -82,10 +81,11 @@
   - **Referencia:** [src/utils/diagnostics.ts](../src/utils/diagnostics.ts), [src/core/diagnostics.ts](../src/core/diagnostics.ts), [src/extension.ts](../src/extension.ts), [package.json](../package.json)
   - **Evidencia:** `DiagnosticCodeActionProvider`, comandos `codelensAi.diagnostic.fix`/`explain`, helpers puros e testes em [tests/diagnostics.test.ts](../tests/diagnostics.test.ts); `npm run test` (18/18 arquivos, 88 testes), `typecheck` e `build` verdes.
 
-- [ ] **T-012 · Salvar histórico e reutilização da última mensagem de commit**
+- [x] **T-012 · Salvar histórico e reutilização da última mensagem de commit**
   - **Origem:** `manual`
   - **Motivo:** persistir as últimas mensagens geradas por repositório em `globalState` para restaurar sem nova chamada de API.
-  - **Referencia:** [src/git/commit-service.ts](../src/git/commit-service.ts), [src/core/runtime.ts](../src/core/runtime.ts)
+  - **Referencia:** [src/git/commit-history.ts](../src/git/commit-history.ts), [src/git/commit-service.ts](../src/git/commit-service.ts), [src/extension.ts](../src/extension.ts), [package.json](../package.json)
+  - **Evidencia:** persistência das últimas 10 mensagens por repositório em `globalState`, comando `codelensAi.commit.history` no menu `scm/title`, testes em [tests/commit-history.test.ts](../tests/commit-history.test.ts) e documentação atualizada; `npm run test` (19/19 arquivos, 91 testes), `typecheck` e `build` verdes.
 
 - [ ] **T-013 · Exibir pré-visualização de tamanho/tokens antes de enviar diff grande**
   - **Origem:** `manual`

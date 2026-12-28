@@ -132,11 +132,9 @@ export interface PromptInput {
  * ```
  */
 function languageRule(l: CommitLanguage): string {
-	if (l === "en")
-		return 'Escreva "subject", "body" e "breakingDescription" em inglês.';
+	if (l === "en") return 'Escreva "subject", "body" e "breakingDescription" em inglês.';
 
-	if (l === "auto")
-		return 'Escreva "subject", "body" e "breakingDescription" no mesmo idioma das mensagens recentes abaixo; sem histórico, em português do Brasil.';
+	if (l === "auto") return 'Escreva "subject", "body" e "breakingDescription" no mesmo idioma das mensagens recentes abaixo; sem histórico, em português do Brasil.';
 
 	return 'Escreva "subject", "body" e "breakingDescription" em português do Brasil.';
 }
@@ -149,10 +147,8 @@ function languageRule(l: CommitLanguage): string {
  * @returns A descrição textual da regra de formatamento esperada para o assunto.
  */
 function subjectRule(l: CommitLanguage): string {
-	if (l === "en")
-		return 'verbo no imperativo (ex.: "add webhook signature check", "fix interest calculation")';
-	if (l === "auto")
-		return "mesmo estilo verbal das mensagens recentes (sem histórico: verbo no imperativo)";
+	if (l === "en") return 'verbo no imperativo (ex.: "add webhook signature check", "fix interest calculation")';
+	if (l === "auto") return "mesmo estilo verbal das mensagens recentes (sem histórico: verbo no imperativo)";
 
 	return 'verbo no imperativo (ex.: "verifica assinatura do webhook", "corrige cálculo de juros")';
 }
@@ -175,8 +171,7 @@ function subjectRule(l: CommitLanguage): string {
  * ```
  */
 function bodyRule(m: BodyMode): string {
-	if (m === "never")
-		return '"body" sempre null.';
+	if (m === "never") return '"body" sempre null.';
 
 	if (m === "always")
 		return '"body" sempre preenchido em lista de tópicos curtos, um por linha iniciando com "- " separados por \\n (ex.: "- Motivo A\\n- Motivo B"). Nunca escreva um parágrafo único longo.';
@@ -758,7 +753,6 @@ export function detectEmojiStyle(subjects: string[]): { use: boolean; position: 
 	return { use: used >= Math.max(2, Math.ceil(sample.length * 0.4)), position: before > after ? "beforeType" : "afterColon" };
 }
 
-
 /**
  * Extrai o identificador de ticket (chamado) a partir do nome de uma branch de versionamento.
  *
@@ -1031,7 +1025,6 @@ export function parsePlanDoc(text: string): ParsedPlanDoc {
 		});
 	return { commits, errors };
 }
-
 
 /**
  * Valida a consistência dos arquivos de cada commit com relação às alterações pendentes.
