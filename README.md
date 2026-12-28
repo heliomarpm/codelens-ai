@@ -1,7 +1,7 @@
 <div id="top" align="center">
   <p>🇺🇸 English | 🇧🇷 <a href="README.pt-Br.md">Português</a></p>
 
-  <img src="./logo.png" alt="CodeLens AI" width="128" />
+  <img src="https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/logo.png" alt="CodeLens AI" width="128" />
   <h1>
     CodeLens AI <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
