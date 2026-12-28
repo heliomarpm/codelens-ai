@@ -91,6 +91,14 @@
       {
         "command": "codelensAi.commit.prDescription",
         "title": "CodeLens AI: Gerar descrição de Pull Request / Release Notes"
+      },
+      {
+        "command": "codelensAi.diagnostic.fix",
+        "title": "CodeLens AI: Corrigir erro/aviso"
+      },
+      {
+        "command": "codelensAi.diagnostic.explain",
+        "title": "CodeLens AI: Explicar erro/aviso"
       }
     ],
     "chatParticipants": [
@@ -924,6 +932,14 @@
         },
         {
           "command": "codelensAi.commit.discardPlan",
+          "when": "false"
+        },
+        {
+          "command": "codelensAi.diagnostic.fix",
+          "when": "false"
+        },
+        {
+          "command": "codelensAi.diagnostic.explain",
           "when": "false"
         }
       ],

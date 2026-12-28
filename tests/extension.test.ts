@@ -47,6 +47,13 @@ vi.mock("vscode", () => {
 		Position,
 		Range,
 		CodeLens,
+		CodeAction: class {
+			constructor(
+				public readonly title: string,
+				public readonly kind?: unknown
+			) {}
+		},
+		CodeActionKind: { QuickFix: "quickfix" },
 		LanguageModelError,
 		SymbolKind: {
 			Module: 1,
@@ -83,6 +90,7 @@ vi.mock("vscode", () => {
 		},
 		languages: {
 			registerCodeLensProvider: () => ({ dispose: () => {} }),
+			registerCodeActionsProvider: () => ({ dispose: () => {} }),
 			match: () => 0,
 		},
 		workspace: {

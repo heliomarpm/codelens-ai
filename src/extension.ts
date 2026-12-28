@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { activeActions, currentProvider, SECTION } from "./core/config";
+import { DiagnosticCodeActionProvider, runDiagnosticAction } from "./core/diagnostics";
 import { CodeLensAiProvider } from "./core/provider";
 import { initRuntime, log } from "./core/runtime";
 import type { Job } from "./core/types";
@@ -240,11 +241,18 @@ export function activate(context: vscode.ExtensionContext): void {
 		// DEPOIS do contador de referências do servidor de linguagem. O filtro de linguagem é feito
 		// dentro do provider (codelensAi.languages).
 		vscode.languages.registerCodeLensProvider("*", provider),
+		vscode.languages.registerCodeActionsProvider("*", new DiagnosticCodeActionProvider(), {
+			providedCodeActionKinds: DiagnosticCodeActionProvider.providedCodeActionKinds,
+		}),
 		vscode.workspace.registerTextDocumentContentProvider("codelensAi", new ProposalProvider()),
 		vscode.workspace.registerTextDocumentContentProvider("codelensAi-expl", new ExplanationProvider()),
 		vscode.commands.registerCommand("codelensAi.run", run),
 		vscode.commands.registerCommand("codelensAi.more", more),
 		vscode.commands.registerCommand("codelensAi.pick", pick),
+		vscode.commands.registerCommand("codelensAi.diagnostic.fix", (uri: vscode.Uri, diag: vscode.Diagnostic) => runDiagnosticAction("fix", uri, diag, dispatch)),
+		vscode.commands.registerCommand("codelensAi.diagnostic.explain", (uri: vscode.Uri, diag: vscode.Diagnostic) =>
+			runDiagnosticAction("explain", uri, diag, dispatch)
+		),
 		vscode.commands.registerCommand("codelensAi.selectModel", selectModel),
 		vscode.commands.registerCommand("codelensAi.selectProvider", selectProvider),
 		vscode.commands.registerCommand("codelensAi.commit.generate", (arg?: unknown) => generateCommitMessage(arg, splitCommits)),
