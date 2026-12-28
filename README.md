@@ -75,6 +75,8 @@ Under **More…**: Explain, Review, Harden, Security, Type/Modernize, Split meth
 
 **In test code** (files matching `codelensAi.testFilePatterns`, methods decorated with `[Fact]`, `#[Test]`, `@test`, or named like `testFoo`/`FooTest`), the **Tests** action is hidden. Use `"hideInTests": true` on any other action for the same behavior. The keyboard command (**Pick action for current symbol**) still lists all actions.
 
+**On errors and warnings (Quick Fix / 💡):** place the cursor on any line with an `Error` or `Warning` diagnostic and open the Quick Fix menu to run **CodeLens AI: Fix error/warning** (`codelensAi.diagnostic.fix`) or **CodeLens AI: Explain error/warning** (`codelensAi.diagnostic.explain`). Both capture a `±10`-line context window and reuse your active provider, fallback, and `applyMode` (`apply` with `Ctrl+Z` or `diff`).
+
 ## Commit Messages
 
 Where to find **CodeLens AI: Generate commit message** in Source Control:

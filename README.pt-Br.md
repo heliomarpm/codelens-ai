@@ -85,6 +85,8 @@ Em **Mais…**: Explicar, Revisar, Reforçar, Segurança, Tipar/Modernizar, Divi
 ou nomes como `testFoo`/`FooTest`), a ação **Testes** não aparece. Use `"hideInTests": true` em qualquer outra ação para o
 mesmo efeito. O comando por teclado (**Escolher ação para o símbolo atual**) continua listando tudo.
 
+**Em erros e avisos (Quick Fix / 💡):** posicione o cursor em uma linha com diagnóstico `Error` ou `Warning` e abra o menu de ações rápidas para executar **CodeLens AI: Corrigir erro/aviso** (`codelensAi.diagnostic.fix`) ou **CodeLens AI: Explicar erro/aviso** (`codelensAi.diagnostic.explain`). Ambas enviam uma janela de contexto (`±10` linhas) e reaproveitam seu provedor ativo, fallback e `applyMode` (`apply` com `Ctrl+Z` ou `diff`).
+
 ## Mensagens de commit
 
 Onde encontrar **CodeLens AI: Gerar mensagem de commit** no Source Control:
