@@ -8,6 +8,7 @@ import { executeApiGeneration, readyOrChoose, selectApiModel, selectProvider, se
 import { isQuotaError } from "../utils/prompt";
 import * as providers from "../utils/providers";
 import { acquireRepository, type GitRepository } from "./client";
+import { getCommitHistory, saveCommitHistory } from "./commit-history";
 
 const COMMIT_TEMPLATE = `# Instruções de commit deste projeto
 
@@ -359,6 +360,11 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 		if (c !== "Substituir") return;
 	}
 	repo.inputBox.value = result.message;
+	await saveCommitHistory(getRuntime().state, repo.rootUri.fsPath, {
+		message: result.message,
+		label: result.label,
+		createdAt: Date.now(),
+	});
 	vscode.window.setStatusBarMessage(
 		`CodeLens AI: mensagem gerada (${result.label})${result.attempts > 1 ? ` · ${result.attempts} tentativas` : ""}${result.breaking ? " · breaking change detectada" : ""}.`,
 		6000
@@ -392,4 +398,38 @@ export async function editCommitInstructions(): Promise<void> {
 		await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(COMMIT_TEMPLATE));
 	}
 	await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
+}
+
+export async function restoreCommitMessage(arg?: unknown): Promise<void> {
+	const acquired = await acquireRepository(arg);
+	if (!acquired) return;
+	const { repo } = acquired;
+
+	const history = getCommitHistory(getRuntime().state, repo.rootUri.fsPath);
+	if (!history.length) {
+		vscode.window.showInformationMessage("CodeLens AI: não há mensagens de commit no histórico deste repositório.");
+		return;
+	}
+
+	const picked = await vscode.window.showQuickPick(
+		history.map((entry) => {
+			const [subject, ...rest] = entry.message.split("\n");
+			const detail = rest.join(" ").trim();
+			return {
+				label: subject,
+				description: `${entry.label} · ${new Date(entry.createdAt).toLocaleString()}`,
+				detail: detail ? detail.slice(0, 120) : undefined,
+				entry,
+			};
+		}),
+		{ placeHolder: "Escolha uma mensagem anterior para restaurar no campo de commit", matchOnDescription: true, matchOnDetail: true }
+	);
+	if (!picked) return;
+
+	if (repo.inputBox.value.trim()) {
+		const c = await vscode.window.showInformationMessage("Já existe uma mensagem no campo de commit. Substituir?", "Substituir", "Cancelar");
+		if (c !== "Substituir") return;
+	}
+	repo.inputBox.value = picked.entry.message;
+	vscode.window.setStatusBarMessage(`CodeLens AI: mensagem restaurada do histórico (${picked.entry.label}).`, 5000);
 }

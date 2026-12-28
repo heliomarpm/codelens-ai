@@ -93,6 +93,10 @@
         "title": "CodeLens AI: Gerar descrição de Pull Request / Release Notes"
       },
       {
+        "command": "codelensAi.commit.history",
+        "title": "CodeLens AI: Restaurar mensagem de commit do histórico"
+      },
+      {
         "command": "codelensAi.diagnostic.fix",
         "title": "CodeLens AI: Corrigir erro/aviso"
       },
@@ -919,6 +923,11 @@
           "command": "codelensAi.commit.prDescription",
           "when": "scmProvider == git",
           "group": "1_codelensai@3"
+        },
+        {
+          "command": "codelensAi.commit.history",
+          "when": "scmProvider == git",
+          "group": "1_codelensai@4"
         }
       ],
       "commandPalette": [

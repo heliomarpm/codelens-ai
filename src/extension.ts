@@ -9,7 +9,7 @@ import { ProposalProvider } from "./execution/editor";
 import { ExplanationProvider } from "./execution/explanation";
 import { clearApiKey, runApi, selectApiModel, selectProvider, setApiKey, updateStatusBar } from "./execution/providers-ui";
 import { applyPlan, discardPlan, PlanLensProvider, splitCommits } from "./git/commit-plan";
-import { cancelCommit, editCommitInstructions, generateCommitMessage, setBusyContext } from "./git/commit-service";
+import { cancelCommit, editCommitInstructions, generateCommitMessage, restoreCommitMessage, setBusyContext } from "./git/commit-service";
 import { generatePrDescription } from "./git/pr-service";
 import { renderPromptTemplate, resolveActionVia, splitLines } from "./utils/prompt";
 import { declarationTop, dedent, identOf, signatureLine } from "./utils/text";
@@ -262,6 +262,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("codelensAi.commit.applyPlan", applyPlan),
 		vscode.commands.registerCommand("codelensAi.commit.discardPlan", discardPlan),
 		vscode.commands.registerCommand("codelensAi.commit.prDescription", generatePrDescription),
+		vscode.commands.registerCommand("codelensAi.commit.history", restoreCommitMessage),
 		vscode.languages.registerCodeLensProvider({ scheme: "untitled", language: "markdown" }, new PlanLensProvider()),
 		vscode.commands.registerCommand("codelensAi.setApiKey", () => setApiKey()),
 		vscode.commands.registerCommand("codelensAi.clearApiKey", clearApiKey),
