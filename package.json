@@ -102,736 +102,789 @@
         "isSticky": false
       }
     ],
-    "configuration": {
-      "title": "CodeLens AI",
-      "properties": {
-        "codelensAi.enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "Mostra o CodeLens acima de funções e classes."
-        },
-        "codelensAi.applyMode": {
-          "type": "string",
-          "enum": [
-            "apply",
-            "diff"
-          ],
-          "default": "apply",
-          "enumDescriptions": [
-            "Aplica direto no código (Ctrl+Z desfaz).",
-            "Mostra um diff e pergunta se aplica."
-          ],
-          "description": "O que fazer com o resultado gerado."
-        },
-        "codelensAi.modelId": {
-          "type": "string",
-          "default": "",
-          "description": "Modelo das ações diretas (via: direct, ex.: Documentar). Vazio = último modelo usado no chat do CodeLens AI; se não houver, pergunta uma vez na primeira ação direta e grava a escolha. Ações via chat sempre usam o modelo selecionado no chat. Comando: \"CodeLens AI: Escolher modelo\"."
-        },
-        "codelensAi.fallbackToChat": {
-          "type": "boolean",
-          "default": false,
-          "description": "(Provedor Copilot) Se a geração direta falhar, abre o chat automaticamente em vez de mostrar o erro com opções."
-        },
-        "codelensAi.fallbackProvider": {
-          "type": "string",
-          "enum": [
-            "",
-            "copilot",
-            "anthropic",
-            "openai",
-            "gemini",
-            "deepseek",
-            "groq",
-            "openrouter",
-            "cerebras",
-            "mistral",
-            "codestral",
-            "ollama",
-            "custom"
-          ],
-          "default": "",
-          "description": "Provedor secundário usado automaticamente se o principal falhar por cota (429/402), erro 5xx, rede ou timeout. Vazio = sem fallback."
-        },
-        "codelensAi.fallbackModel": {
-          "type": "string",
-          "default": "",
-          "description": "Modelo usado com codelensAi.fallbackProvider (vazio = modelo padrão do provedor de fallback)."
-        },
-        "codelensAi.chatCommand": {
-          "type": "string",
-          "default": "workbench.action.chat.open",
-          "description": "Comando que abre o chat (usado nas ações do tipo chat e no fallback)."
-        },
-        "codelensAi.symbolKinds": {
-          "type": "array",
-          "items": {
+    "configuration": [
+      {
+        "title": "CodeLens AI · Geral",
+        "order": 1,
+        "properties": {
+          "codelensAi.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Mostra o CodeLens acima de funções e classes.",
+            "order": 10
+          },
+          "codelensAi.applyMode": {
             "type": "string",
             "enum": [
+              "apply",
+              "diff"
+            ],
+            "default": "apply",
+            "enumDescriptions": [
+              "Aplica direto no código (Ctrl+Z desfaz).",
+              "Mostra um diff e pergunta se aplica."
+            ],
+            "description": "O que fazer com o resultado gerado.",
+            "order": 20
+          },
+          "codelensAi.languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "csharp",
+              "typescript",
+              "typescriptreact",
+              "javascript",
+              "javascriptreact",
+              "php",
+              "python",
+              "java",
+              "go",
+              "rust",
+              "vue",
+              "kotlin",
+              "swift",
+              "dart",
+              "c",
+              "cpp"
+            ],
+            "description": "Linguagens com CodeLens.",
+            "order": 30
+          },
+          "codelensAi.symbolKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Class",
+                "Interface",
+                "Struct",
+                "Function",
+                "Method",
+                "Constructor",
+                "Object"
+              ]
+            },
+            "default": [
               "Class",
-              "Interface",
               "Struct",
               "Function",
               "Method",
-              "Constructor",
-              "Object"
-            ]
-          },
-          "default": [
-            "Class",
-            "Struct",
-            "Function",
-            "Method",
-            "Constructor"
-          ],
-          "description": "Tipos de símbolo que recebem CodeLens. \"Function\" inclui `const f = () => {}`; \"Method\" inclui métodos de `const X = { … }`; \"Object\" (opcional) põe o CodeLens no próprio objeto `const X = { … }`."
-        },
-        "codelensAi.languages": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": [
-            "csharp",
-            "typescript",
-            "typescriptreact",
-            "javascript",
-            "javascriptreact",
-            "php",
-            "python",
-            "java",
-            "go",
-            "rust",
-            "vue",
-            "kotlin",
-            "swift",
-            "dart",
-            "c",
-            "cpp"
-          ],
-          "description": "Linguagens com CodeLens."
-        },
-        "codelensAi.minLines": {
-          "type": "number",
-          "default": 3,
-          "description": "Ignora símbolos com menos linhas que isso (evita ruído em getters/setters)."
-        },
-        "codelensAi.actions": {
-          "type": "array",
-          "description": "Ações exibidas. Variáveis no prompt: {{code}}, {{language}}, {{file}}, {{name}}.",
-          "items": {
-            "type": "object",
-            "required": [
-              "id",
-              "title",
-              "prompt"
+              "Constructor"
             ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "title": {
-                "type": "string"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "replace",
-                  "doc",
-                  "newFile",
-                  "chat"
-                ],
-                "default": "replace",
-                "enumDescriptions": [
-                  "Substitui o símbolo pelo código gerado.",
-                  "Insere/substitui o comentário de documentação.",
-                  "Abre o resultado (ex.: testes) em um novo editor ao lado.",
-                  "Só envia o prompt ao chat, sem aplicar nada."
-                ]
-              },
-              "via": {
-                "type": "string",
-                "enum": [
-                  "chat",
-                  "direct"
-                ],
-                "enumDescriptions": [
-                  "Executa pelo chat (@codelens): usa o modelo selecionado e explica o que mudou, mas aplica no código.",
-                  "Executa sem abrir o chat."
-                ],
-                "description": "Padrão: chat para replace; direct para doc e newFile."
-              },
-              "enabled": {
-                "type": "boolean",
-                "default": true
-              },
-              "more": {
-                "type": "boolean",
-                "default": false,
-                "description": "Se verdadeiro, a ação aparece na lista do botão \"Mais…\" em vez de ficar direto na linha."
-              },
-              "hideInTests": {
-                "type": "boolean",
-                "default": false,
-                "description": "Esconde a ação em classes e métodos de teste."
-              },
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "copilot",
-                  "anthropic",
-                  "openai",
-                  "gemini",
-                  "deepseek",
-                  "groq",
-                  "openrouter",
-                  "cerebras",
-                  "codestral",
-                  "mistral",
-                  "ollama",
-                  "custom"
-                ],
-                "description": "Provedor desta ação (padrão: codelensAi.provider)."
-              },
-              "model": {
-                "type": "string",
-                "description": "Modelo desta ação em provedores por API (padrão: o modelo do provedor)."
-              },
-              "apiType": {
-                "type": "string",
-                "enum": [
-                  "replace",
-                  "doc",
-                  "newFile",
-                  "explain"
-                ],
-                "description": "Como a ação se comporta sem chat. Padrão: o próprio type; ações \"chat\" viram \"explain\"."
-              },
-              "apiPrompt": {
-                "type": "string",
-                "description": "Prompt alternativo usado sem chat (ex.: sem pedir para vasculhar o projeto ou rodar testes)."
-              }
-            }
+            "description": "Tipos de símbolo que recebem CodeLens. \"Function\" inclui `const f = () => {}`; \"Method\" inclui métodos de `const X = { … }`; \"Object\" (opcional) põe o CodeLens no próprio objeto `const X = { … }`.",
+            "order": 40
           },
-          "default": [
-            {
-              "id": "refactor",
-              "title": "Refatorar",
-              "type": "replace",
-              "via": "chat",
-              "prompt": "Refatore o código abaixo ({{language}}, símbolo `{{name}}` em {{file}}) para melhorar legibilidade e manutenção, mantendo o comportamento e a assinatura pública idênticos.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "optimize",
-              "title": "Otimizar",
-              "type": "replace",
-              "via": "chat",
-              "prompt": "Otimize o desempenho do código abaixo ({{language}}, `{{name}}`): reduza complexidade, alocações desnecessárias, consultas em loop (N+1) e I/O repetido. Mantenha o comportamento e a assinatura pública idênticos e só altere o que trouxer ganho real.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "clean",
-              "title": "Clean Code",
-              "type": "replace",
-              "via": "chat",
-              "prompt": "Aplique Clean Code ao trecho abaixo ({{language}}, `{{name}}`): nomes reveladores, funções pequenas com uma responsabilidade, remoção de duplicação e de números/strings mágicos, menos aninhamento, SOLID quando fizer sentido. Sem mudar comportamento nem assinatura pública.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "doc",
-              "title": "Documentar",
-              "type": "doc",
-              "via": "direct",
-              "prompt": "Gere a documentação no padrão idiomático de {{language}} (XML doc em C#, PHPDoc, TSDoc/JSDoc, docstring em Python etc.) para `{{name}}`: propósito, parâmetros, retorno, exceções e um exemplo curto se ajudar. Escreva em português do Brasil.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "test",
-              "title": "Testes",
-              "type": "chat",
-              "prompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}). Antes de escrever, procure no projeto se já existe um arquivo de testes para essa classe/arquivo: se existir, adicione os novos testes nele, seguindo o estilo existente (framework, nomenclatura, data providers/fixtures); se não existir, crie o arquivo na convenção de pastas do projeto. Cubra caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos. Ao final, execute os testes e informe o resultado.\n\n```{{language}}\n{{code}}\n```",
-              "hideInTests": true,
-              "apiType": "newFile",
-              "apiPrompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}) com o framework de testes mais comum do ecossistema, cobrindo caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "explain",
-              "title": "Explicar",
-              "type": "chat",
-              "more": true,
-              "prompt": "Explique `{{name}}` ({{language}}, {{file}}): o que faz, entradas e saídas, efeitos colaterais, dependências e riscos. Seja objetivo e escreva em português do Brasil.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "review",
-              "title": "Revisar",
-              "type": "chat",
-              "more": true,
-              "prompt": "Faça um code review de `{{name}}` ({{language}}): bugs prováveis, casos de borda não tratados, cheiros de código e problemas de segurança. Liste por gravidade (alta, média, baixa), cada item com o trecho afetado e a sugestão de correção. Não reescreva o método inteiro.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "harden",
-              "title": "Reforçar",
-              "type": "replace",
-              "via": "chat",
-              "more": true,
-              "prompt": "Torne o código abaixo ({{language}}, `{{name}}`) mais robusto: valide entradas, trate erros e casos de borda (null/vazio/limites), evite exceções silenciosas e cuide de recursos (dispose/close) e concorrência quando aplicável. Não altere a assinatura pública nem o tipo de retorno.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "security",
-              "title": "Segurança",
-              "type": "replace",
-              "via": "chat",
-              "more": true,
-              "prompt": "Corrija problemas de segurança no código abaixo ({{language}}, `{{name}}`): injeção (SQL/comando), XSS, validação e sanitização de entrada, segredos no código, deserialização e uso inseguro de dados externos, criptografia ou comparação fraca. Mantenha o comportamento legítimo e a assinatura pública.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "modernize",
-              "title": "Tipar / Modernizar",
-              "type": "replace",
-              "via": "chat",
-              "more": true,
-              "prompt": "Modernize e tipifique o código abaixo ({{language}}, `{{name}}`) com os recursos atuais da linguagem (ex.: strict types e type hints no PHP, tipos estritos no TypeScript, records, pattern matching e async no C#). Não mude o comportamento nem a assinatura pública, a menos que seja apenas adicionar tipos.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "split",
-              "title": "Dividir método",
-              "type": "replace",
-              "via": "chat",
-              "more": true,
-              "prompt": "Divida o método abaixo ({{language}}, `{{name}}`) em métodos menores e coesos, extraindo blocos com nomes reveladores. Mantenha a assinatura pública e o comportamento. Os novos métodos devem ficar junto do original, privados quando possível, no mesmo trecho retornado.\n\n```{{language}}\n{{code}}\n```"
-            },
-            {
-              "id": "custom",
-              "title": "Instrução livre",
-              "type": "replace",
-              "via": "chat",
-              "more": true,
-              "prompt": "Faça a seguinte alteração em `{{name}}` ({{language}}), sem mudar a assinatura pública a menos que o pedido exija:\n\n{{input}}\n\n```{{language}}\n{{code}}\n```"
-            }
-          ]
-        },
-        "codelensAi.testFilePatterns": {
-          "type": "array",
-          "items": {
-            "type": "string"
+          "codelensAi.minLines": {
+            "type": "number",
+            "default": 3,
+            "description": "Ignora símbolos com menos linhas que isso (evita ruído em getters/setters).",
+            "order": 50
           },
-          "default": [
-            "**/*Test.php",
-            "**/*Tests.php",
-            "**/*Test.cs",
-            "**/*Tests.cs",
-            "**/*Test.java",
-            "**/*Tests.java",
-            "**/*.test.{ts,tsx,js,jsx}",
-            "**/*.spec.{ts,tsx,js,jsx}",
-            "**/test_*.py",
-            "**/*_test.py",
-            "**/*_test.go",
-            "**/tests/**",
-            "**/test/**",
-            "**/__tests__/**"
-          ],
-          "description": "Arquivos considerados código de teste. Neles, ações com \"hideInTests\": true (padrão: Testes) não aparecem. Atributos como [Fact], #[Test] e @test, e nomes como testFoo ou FooTest, também são reconhecidos fora desses arquivos."
-        },
-        "codelensAi.provider": {
-          "type": "string",
-          "default": "copilot",
-          "enum": [
-            "copilot",
-            "anthropic",
-            "openai",
-            "gemini",
-            "deepseek",
-            "groq",
-            "openrouter",
-            "cerebras",
-            "codestral",
-            "mistral",
-            "ollama",
-            "custom"
-          ],
-          "enumDescriptions": [
-            "Chat do Copilot (ações via @codelens ou diretas). Padrão.",
-            "API da Anthropic (chave própria). Ações sempre diretas, sem chat.",
-            "API da OpenAI (chave própria). Ações sempre diretas, sem chat.",
-            "Gemini API pela rota compatível com OpenAI (chave própria). Ações sempre diretas.",
-            "API do DeepSeek (chave própria). Ações sempre diretas.",
-            "API da Groq (camada gratuita rápida, compatível com OpenAI). Ações sempre diretas.",
-            "OpenRouter (suporta modelos :free, compatível com OpenAI). Ações sempre diretas.",
-            "API da Cerebras (inferência rápida com camada gratuita, compatível com OpenAI). Ações sempre diretas.",
-            "API do Codestral da Mistral (focado em código, compatível com OpenAI). Ações sempre diretas.",
-            "API da Mistral (camada gratuita, compatível com OpenAI). Ações sempre diretas.",
-            "Modelo local via Ollama (sem chave; o código não sai da máquina). Ações sempre diretas.",
-            "Outro serviço compatível com OpenAI/Anthropic (LM Studio, Azure, vLLM…), configurado em codelensAi.providers.custom."
-          ],
-          "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens AI: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor."
-        },
-        "codelensAi.providers": {
-          "type": "object",
-          "scope": "application",
-          "default": {},
-          "description": "Modelo e endereço de cada provedor por API. Só vale nas configurações de usuário (um projeto não pode redirecionar a sua chave). Use o comando \"CodeLens AI: Escolher modelo\" para preencher o modelo a partir da lista do provedor.",
-          "properties": {
-            "anthropic": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
+          "codelensAi.testFilePatterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
             },
-            "openai": {
+            "default": [
+              "**/*Test.php",
+              "**/*Tests.php",
+              "**/*Test.cs",
+              "**/*Tests.cs",
+              "**/*Test.java",
+              "**/*Tests.java",
+              "**/*.test.{ts,tsx,js,jsx}",
+              "**/*.spec.{ts,tsx,js,jsx}",
+              "**/test_*.py",
+              "**/*_test.py",
+              "**/*_test.go",
+              "**/tests/**",
+              "**/test/**",
+              "**/__tests__/**"
+            ],
+            "description": "Arquivos considerados código de teste. Neles, ações com \"hideInTests\": true (padrão: Testes) não aparecem. Atributos como [Fact], #[Test] e @test, e nomes como testFoo ou FooTest, também são reconhecidos fora desses arquivos.",
+            "order": 60
+          }
+        }
+      },
+      {
+        "title": "CodeLens AI · Ações",
+        "order": 2,
+        "properties": {
+          "codelensAi.actions": {
+            "type": "array",
+            "description": "Ações exibidas. Variáveis no prompt: {{code}}, {{language}}, {{file}}, {{name}}.",
+            "items": {
               "type": "object",
+              "required": [
+                "id",
+                "title",
+                "prompt"
+              ],
               "properties": {
-                "model": {
+                "id": {
                   "type": "string"
                 },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "gemini": {
-              "type": "object",
-              "properties": {
-                "model": {
+                "title": {
                   "type": "string"
                 },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "deepseek": {
-              "type": "object",
-              "properties": {
-                "model": {
+                "prompt": {
                   "type": "string"
                 },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "groq": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "openrouter": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "cerebras": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "codestral": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "mistral": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "ollama": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Só HTTPS (ou HTTP em localhost)."
-                }
-              }
-            },
-            "custom": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "baseUrl": {
-                  "type": "string",
-                  "description": "Ex.: https://openrouter.ai/api/v1. Só HTTPS (ou HTTP em localhost)."
-                },
-                "protocol": {
+                "type": {
                   "type": "string",
                   "enum": [
-                    "openai",
-                    "anthropic"
+                    "replace",
+                    "doc",
+                    "newFile",
+                    "chat"
                   ],
-                  "default": "openai"
+                  "default": "replace",
+                  "enumDescriptions": [
+                    "Substitui o símbolo pelo código gerado.",
+                    "Insere/substitui o comentário de documentação.",
+                    "Abre o resultado (ex.: testes) em um novo editor ao lado.",
+                    "Só envia o prompt ao chat, sem aplicar nada."
+                  ]
+                },
+                "via": {
+                  "type": "string",
+                  "enum": [
+                    "chat",
+                    "direct"
+                  ],
+                  "enumDescriptions": [
+                    "Executa pelo chat (@codelens): usa o modelo selecionado e explica o que mudou, mas aplica no código.",
+                    "Executa sem abrir o chat."
+                  ],
+                  "description": "Padrão: chat para replace; direct para doc e newFile."
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "more": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Se verdadeiro, a ação aparece na lista do botão \"Mais…\" em vez de ficar direto na linha."
+                },
+                "hideInTests": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Esconde a ação em classes e métodos de teste."
+                },
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "copilot",
+                    "anthropic",
+                    "openai",
+                    "gemini",
+                    "deepseek",
+                    "groq",
+                    "openrouter",
+                    "cerebras",
+                    "codestral",
+                    "mistral",
+                    "ollama",
+                    "custom"
+                  ],
+                  "description": "Provedor desta ação (padrão: codelensAi.provider)."
+                },
+                "model": {
+                  "type": "string",
+                  "description": "Modelo desta ação em provedores por API (padrão: o modelo do provedor)."
+                },
+                "apiType": {
+                  "type": "string",
+                  "enum": [
+                    "replace",
+                    "doc",
+                    "newFile",
+                    "explain"
+                  ],
+                  "description": "Como a ação se comporta sem chat. Padrão: o próprio type; ações \"chat\" viram \"explain\"."
+                },
+                "apiPrompt": {
+                  "type": "string",
+                  "description": "Prompt alternativo usado sem chat (ex.: sem pedir para vasculhar o projeto ou rodar testes)."
                 }
               }
-            }
+            },
+            "default": [
+              {
+                "id": "refactor",
+                "title": "Refatorar",
+                "type": "replace",
+                "via": "chat",
+                "prompt": "Refatore o código abaixo ({{language}}, símbolo `{{name}}` em {{file}}) para melhorar legibilidade e manutenção, mantendo o comportamento e a assinatura pública idênticos.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "optimize",
+                "title": "Otimizar",
+                "type": "replace",
+                "via": "chat",
+                "prompt": "Otimize o desempenho do código abaixo ({{language}}, `{{name}}`): reduza complexidade, alocações desnecessárias, consultas em loop (N+1) e I/O repetido. Mantenha o comportamento e a assinatura pública idênticos e só altere o que trouxer ganho real.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "clean",
+                "title": "Clean Code",
+                "type": "replace",
+                "via": "chat",
+                "prompt": "Aplique Clean Code ao trecho abaixo ({{language}}, `{{name}}`): nomes reveladores, funções pequenas com uma responsabilidade, remoção de duplicação e de números/strings mágicos, menos aninhamento, SOLID quando fizer sentido. Sem mudar comportamento nem assinatura pública.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "doc",
+                "title": "Documentar",
+                "type": "doc",
+                "via": "direct",
+                "prompt": "Gere a documentação no padrão idiomático de {{language}} (XML doc em C#, PHPDoc, TSDoc/JSDoc, docstring em Python etc.) para `{{name}}`: propósito, parâmetros, retorno, exceções e um exemplo curto se ajudar. Escreva em português do Brasil.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "test",
+                "title": "Testes",
+                "type": "chat",
+                "prompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}). Antes de escrever, procure no projeto se já existe um arquivo de testes para essa classe/arquivo: se existir, adicione os novos testes nele, seguindo o estilo existente (framework, nomenclatura, data providers/fixtures); se não existir, crie o arquivo na convenção de pastas do projeto. Cubra caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos. Ao final, execute os testes e informe o resultado.\n\n```{{language}}\n{{code}}\n```",
+                "hideInTests": true,
+                "apiType": "newFile",
+                "apiPrompt": "Crie testes unitários para `{{name}}` ({{language}}, arquivo {{file}}) com o framework de testes mais comum do ecossistema, cobrindo caminho feliz, casos de borda e falhas esperadas, no padrão Arrange-Act-Assert e com nomes descritivos.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "explain",
+                "title": "Explicar",
+                "type": "chat",
+                "more": true,
+                "prompt": "Explique `{{name}}` ({{language}}, {{file}}): o que faz, entradas e saídas, efeitos colaterais, dependências e riscos. Seja objetivo e escreva em português do Brasil.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "review",
+                "title": "Revisar",
+                "type": "chat",
+                "more": true,
+                "prompt": "Faça um code review de `{{name}}` ({{language}}): bugs prováveis, casos de borda não tratados, cheiros de código e problemas de segurança. Liste por gravidade (alta, média, baixa), cada item com o trecho afetado e a sugestão de correção. Não reescreva o método inteiro.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "harden",
+                "title": "Reforçar",
+                "type": "replace",
+                "via": "chat",
+                "more": true,
+                "prompt": "Torne o código abaixo ({{language}}, `{{name}}`) mais robusto: valide entradas, trate erros e casos de borda (null/vazio/limites), evite exceções silenciosas e cuide de recursos (dispose/close) e concorrência quando aplicável. Não altere a assinatura pública nem o tipo de retorno.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "security",
+                "title": "Segurança",
+                "type": "replace",
+                "via": "chat",
+                "more": true,
+                "prompt": "Corrija problemas de segurança no código abaixo ({{language}}, `{{name}}`): injeção (SQL/comando), XSS, validação e sanitização de entrada, segredos no código, deserialização e uso inseguro de dados externos, criptografia ou comparação fraca. Mantenha o comportamento legítimo e a assinatura pública.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "modernize",
+                "title": "Tipar / Modernizar",
+                "type": "replace",
+                "via": "chat",
+                "more": true,
+                "prompt": "Modernize e tipifique o código abaixo ({{language}}, `{{name}}`) com os recursos atuais da linguagem (ex.: strict types e type hints no PHP, tipos estritos no TypeScript, records, pattern matching e async no C#). Não mude o comportamento nem a assinatura pública, a menos que seja apenas adicionar tipos.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "split",
+                "title": "Dividir método",
+                "type": "replace",
+                "via": "chat",
+                "more": true,
+                "prompt": "Divida o método abaixo ({{language}}, `{{name}}`) em métodos menores e coesos, extraindo blocos com nomes reveladores. Mantenha a assinatura pública e o comportamento. Os novos métodos devem ficar junto do original, privados quando possível, no mesmo trecho retornado.\n\n```{{language}}\n{{code}}\n```"
+              },
+              {
+                "id": "custom",
+                "title": "Instrução livre",
+                "type": "replace",
+                "via": "chat",
+                "more": true,
+                "prompt": "Faça a seguinte alteração em `{{name}}` ({{language}}), sem mudar a assinatura pública a menos que o pedido exija:\n\n{{input}}\n\n```{{language}}\n{{code}}\n```"
+              }
+            ],
+            "order": 10
           },
-          "additionalProperties": false,
-          "examples": [
-            {
-              "deepseek": {
-                "model": "NOME-DO-MODELO"
-              }
-            },
-            {
-              "ollama": {
-                "model": "NOME-DO-MODELO-BAIXADO"
-              }
-            },
-            {
-              "custom": {
-                "baseUrl": "https://openrouter.ai/api/v1",
-                "protocol": "openai",
-                "model": "NOME-DO-MODELO"
-              }
-            }
-          ]
-        },
-        "codelensAi.maxTokens": {
-          "type": "number",
-          "default": 4096,
-          "minimum": 256,
-          "description": "Limite de tokens da resposta (provedor Anthropic e compatíveis com o protocolo dela). Nos compatíveis com OpenAI vale o limite do próprio provedor. Se a resposta for cortada, nada é aplicado."
-        },
-        "codelensAi.timeoutSeconds": {
-          "type": "number",
-          "default": 0,
-          "minimum": 0,
-          "description": "Tempo limite por chamada, em segundos. 0 = automático (120 s; 300 s no Ollama)."
-        },
-        "codelensAi.explanationTarget": {
-          "type": "string",
-          "enum": [
-            "output",
-            "markdown",
-            "off"
-          ],
-          "default": "output",
-          "enumDescriptions": [
-            "Painel Output › \"CodeLens AI · Explicações\" (padrão, com histórico).",
-            "Markdown renderizado ao lado (reaproveita a mesma aba).",
-            "Sem explicação (também gasta menos tokens)."
-          ],
-          "description": "Onde mostrar a explicação do que mudou quando não há chat (provedores por API)."
-        },
-        "codelensAi.explanationAutoOpen": {
-          "type": "boolean",
-          "default": false,
-          "description": "Abre a explicação automaticamente. Desligado: aparece um aviso com o botão \"Ver explicação\"."
-        },
-        "codelensAi.actionOverrides": {
-          "type": "object",
-          "default": {},
-          "description": "Troca o provedor e/ou o modelo de uma ação pelo id (refactor, harden, clean, doc, test, explain, review, optimize, security, modernize, split, custom), sem copiar a lista de ações. Em ações via chat do Copilot o modelo é o do chat; informar \"provider\" de outro serviço faz a ação rodar direto por API.",
-          "additionalProperties": {
+          "codelensAi.actionOverrides": {
             "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "copilot",
-                  "anthropic",
-                  "openai",
-                  "gemini",
-                  "deepseek",
-                  "groq",
-                  "openrouter",
-                  "cerebras",
-                  "codestral",
-                  "mistral",
-                  "ollama",
-                  "custom"
-                ]
+            "default": {},
+            "description": "Troca o provedor e/ou o modelo de uma ação pelo id (refactor, harden, clean, doc, test, explain, review, optimize, security, modernize, split, custom), sem copiar a lista de ações. Em ações via chat do Copilot o modelo é o do chat; informar \"provider\" de outro serviço faz a ação rodar direto por API.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "copilot",
+                    "anthropic",
+                    "openai",
+                    "gemini",
+                    "deepseek",
+                    "groq",
+                    "openrouter",
+                    "cerebras",
+                    "codestral",
+                    "mistral",
+                    "ollama",
+                    "custom"
+                  ]
+                },
+                "model": {
+                  "type": "string",
+                  "description": "Nome do modelo (use \"CodeLens AI: Escolher modelo\" para ver os nomes disponíveis)."
+                }
               },
-              "model": {
-                "type": "string",
-                "description": "Nome do modelo (use \"CodeLens AI: Escolher modelo\" para ver os nomes disponíveis)."
+              "additionalProperties": false
+            },
+            "examples": [
+              {
+                "doc": {
+                  "provider": "deepseek",
+                  "model": "NOME-DO-MODELO"
+                },
+                "refactor": {
+                  "provider": "anthropic",
+                  "model": "NOME-DO-MODELO"
+                }
+              }
+            ],
+            "order": 20
+          },
+          "codelensAi.chatCommand": {
+            "type": "string",
+            "default": "workbench.action.chat.open",
+            "description": "Comando que abre o chat (usado nas ações do tipo chat e no fallback).",
+            "order": 30
+          },
+          "codelensAi.explanationTarget": {
+            "type": "string",
+            "enum": [
+              "output",
+              "markdown",
+              "off"
+            ],
+            "default": "output",
+            "enumDescriptions": [
+              "Painel Output › \"CodeLens AI · Explicações\" (padrão, com histórico).",
+              "Markdown renderizado ao lado (reaproveita a mesma aba).",
+              "Sem explicação (também gasta menos tokens)."
+            ],
+            "description": "Onde mostrar a explicação do que mudou quando não há chat (provedores por API).",
+            "order": 40
+          },
+          "codelensAi.explanationAutoOpen": {
+            "type": "boolean",
+            "default": false,
+            "description": "Abre a explicação automaticamente. Desligado: aparece um aviso com o botão \"Ver explicação\".",
+            "order": 50
+          }
+        }
+      },
+      {
+        "title": "CodeLens AI · Provedores e Modelos",
+        "order": 3,
+        "properties": {
+          "codelensAi.provider": {
+            "type": "string",
+            "default": "copilot",
+            "enum": [
+              "copilot",
+              "anthropic",
+              "openai",
+              "gemini",
+              "deepseek",
+              "groq",
+              "openrouter",
+              "cerebras",
+              "codestral",
+              "mistral",
+              "ollama",
+              "custom"
+            ],
+            "enumDescriptions": [
+              "Chat do Copilot (ações via @codelens ou diretas). Padrão.",
+              "API da Anthropic (chave própria). Ações sempre diretas, sem chat.",
+              "API da OpenAI (chave própria). Ações sempre diretas, sem chat.",
+              "Gemini API pela rota compatível com OpenAI (chave própria). Ações sempre diretas.",
+              "API do DeepSeek (chave própria). Ações sempre diretas.",
+              "API da Groq (camada gratuita rápida, compatível com OpenAI). Ações sempre diretas.",
+              "OpenRouter (suporta modelos :free, compatível com OpenAI). Ações sempre diretas.",
+              "API da Cerebras (inferência rápida com camada gratuita, compatível com OpenAI). Ações sempre diretas.",
+              "API do Codestral da Mistral (focado em código, compatível com OpenAI). Ações sempre diretas.",
+              "API da Mistral (camada gratuita, compatível com OpenAI). Ações sempre diretas.",
+              "Modelo local via Ollama (sem chave; o código não sai da máquina). Ações sempre diretas.",
+              "Outro serviço compatível com OpenAI/Anthropic (LM Studio, Azure, vLLM…), configurado em codelensAi.providers.custom."
+            ],
+            "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens AI: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor.",
+            "order": 10
+          },
+          "codelensAi.modelId": {
+            "type": "string",
+            "default": "",
+            "description": "Modelo das ações diretas (via: direct, ex.: Documentar). Vazio = último modelo usado no chat do CodeLens AI; se não houver, pergunta uma vez na primeira ação direta e grava a escolha. Ações via chat sempre usam o modelo selecionado no chat. Comando: \"CodeLens AI: Escolher modelo\".",
+            "order": 20
+          },
+          "codelensAi.providers": {
+            "type": "object",
+            "scope": "application",
+            "default": {},
+            "description": "Modelo e endereço de cada provedor por API. Só vale nas configurações de usuário (um projeto não pode redirecionar a sua chave). Use o comando \"CodeLens AI: Escolher modelo\" para preencher o modelo a partir da lista do provedor.",
+            "properties": {
+              "anthropic": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "openai": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "gemini": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "deepseek": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "groq": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "openrouter": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "cerebras": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "codestral": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "mistral": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "ollama": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Só HTTPS (ou HTTP em localhost)."
+                  }
+                }
+              },
+              "custom": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "type": "string",
+                    "description": "Ex.: https://openrouter.ai/api/v1. Só HTTPS (ou HTTP em localhost)."
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "enum": [
+                      "openai",
+                      "anthropic"
+                    ],
+                    "default": "openai"
+                  }
+                }
               }
             },
-            "additionalProperties": false
-          },
-          "examples": [
-            {
-              "doc": {
-                "provider": "deepseek",
-                "model": "NOME-DO-MODELO"
+            "additionalProperties": false,
+            "examples": [
+              {
+                "deepseek": {
+                  "model": "NOME-DO-MODELO"
+                }
               },
-              "refactor": {
-                "provider": "anthropic",
-                "model": "NOME-DO-MODELO"
+              {
+                "ollama": {
+                  "model": "NOME-DO-MODELO-BAIXADO"
+                }
+              },
+              {
+                "custom": {
+                  "baseUrl": "https://openrouter.ai/api/v1",
+                  "protocol": "openai",
+                  "model": "NOME-DO-MODELO"
+                }
               }
-            }
-          ]
-        },
-        "codelensAi.commit.language": {
-          "type": "string",
-          "enum": [
-            "pt-BR",
-            "en",
-            "auto"
-          ],
-          "default": "pt-BR",
-          "enumDescriptions": [
-            "Português do Brasil (padrão).",
-            "Inglês.",
-            "Mesmo idioma dos últimos commits do repositório (sem histórico: português)."
-          ],
-          "description": "Idioma do assunto e do corpo da mensagem. O tipo (feat, fix…) e o rodapé \"BREAKING CHANGE:\" ficam sempre em inglês, como pede o padrão."
-        },
-        "codelensAi.commit.useEmoji": {
-          "type": "boolean",
-          "default": true,
-          "description": "Acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…). Este liga/desliga prevalece sobre qualquer pedido de emoji nas instruções: desligado, nenhum emoji sai na mensagem.",
-          "deprecationMessage": "Substituída por codelensAi.commit.emoji (auto, on ou off). Se você já definiu este valor, ele ainda é respeitado."
-        },
-        "codelensAi.commit.emojiPosition": {
-          "type": "string",
-          "enum": [
-            "afterColon",
-            "beforeType"
-          ],
-          "default": "afterColon",
-          "enumDescriptions": [
-            "feat(core): ✨ assunto — mantém compatibilidade com commitlint e semantic-release (padrão).",
-            "✨ feat(core): assunto — estilo gitmoji; ferramentas que leem o tipo no início da mensagem podem não reconhecê-lo."
-          ],
-          "description": "Onde o emoji aparece. No modo \"auto\", sem esta configuração explícita, copia a posição usada pelo histórico."
-        },
-        "codelensAi.commit.body": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "never",
-            "always"
-          ],
-          "default": "auto",
-          "description": "Corpo da mensagem: só quando ajudar (auto), nunca ou sempre."
-        },
-        "codelensAi.commit.instructions": {
-          "type": "string",
-          "default": "",
-          "editPresentation": "multilineText",
-          "description": "Instruções extras para as mensagens (estilo, escopos permitidos, tickets…). Somam-se ao arquivo de instruções do projeto."
-        },
-        "codelensAi.commit.instructionsFile": {
-          "type": "string",
-          "default": ".codelensAi/commit.md",
-          "description": "Arquivo de instruções do projeto, relativo à raiz do repositório (vale para a equipe toda). Só é lido em workspaces confiáveis. Comando: \"Criar/abrir instruções de commit do projeto\"."
-        },
-        "codelensAi.commit.useRecentCommits": {
-          "type": "boolean",
-          "default": true,
-          "description": "Envia os assuntos dos últimos 10 commits para o modelo imitar o estilo do repositório."
-        },
-        "codelensAi.commit.maxDiffChars": {
-          "type": "number",
-          "default": 12000,
-          "minimum": 2000,
-          "description": "Limite de caracteres do diff enviado ao modelo. Lockfiles, binários e arquivos gerados nunca são enviados."
-        },
-        "codelensAi.commit.provider": {
-          "type": "string",
-          "enum": [
-            "",
-            "copilot",
-            "anthropic",
-            "openai",
-            "gemini",
-            "deepseek",
-            "groq",
-            "openrouter",
-            "cerebras",
-            "codestral",
-            "mistral",
-            "ollama",
-            "custom"
-          ],
-          "default": "",
-          "description": "Provedor só para mensagens de commit (vazio = o provedor principal). Um modelo barato costuma bastar."
-        },
-        "codelensAi.commit.model": {
-          "type": "string",
-          "default": "",
-          "description": "Modelo só para mensagens de commit (vazio = o modelo do provedor)."
-        },
-        "codelensAi.commit.maxAttempts": {
-          "type": "number",
-          "default": 3,
-          "minimum": 1,
-          "maximum": 5,
-          "description": "Tentativas ao gerar a mensagem de commit em falhas passageiras (rede, tempo limite, erro 5xx, limite de taxa) ou resposta fora do formato."
-        },
-        "codelensAi.commit.emoji": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "on",
-            "off"
-          ],
-          "default": "auto",
-          "enumDescriptions": [
-            "Usa emoji só se os últimos commits do repositório já usam, na mesma posição (padrão).",
-            "Sempre acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…).",
-            "Nunca usa emoji."
-          ],
-          "description": "Emoji na mensagem de commit. \"on\" e \"off\" prevalecem sobre qualquer pedido de emoji nas instruções."
-        },
-        "codelensAi.commit.maxCommits": {
-          "type": "number",
-          "default": 8,
-          "minimum": 1,
-          "maximum": 20,
-          "description": "Máximo de commits propostos ao dividir as alterações pendentes."
+            ],
+            "order": 30
+          },
+          "codelensAi.fallbackProvider": {
+            "type": "string",
+            "enum": [
+              "",
+              "copilot",
+              "anthropic",
+              "openai",
+              "gemini",
+              "deepseek",
+              "groq",
+              "openrouter",
+              "cerebras",
+              "mistral",
+              "codestral",
+              "ollama",
+              "custom"
+            ],
+            "default": "",
+            "description": "Provedor secundário usado automaticamente se o principal falhar por cota (429/402), erro 5xx, rede ou timeout. Vazio = sem fallback.",
+            "order": 40
+          },
+          "codelensAi.fallbackModel": {
+            "type": "string",
+            "default": "",
+            "description": "Modelo usado com codelensAi.fallbackProvider (vazio = modelo padrão do provedor de fallback).",
+            "order": 50
+          },
+          "codelensAi.fallbackToChat": {
+            "type": "boolean",
+            "default": false,
+            "description": "(Provedor Copilot) Se a geração direta falhar, abre o chat automaticamente em vez de mostrar o erro com opções.",
+            "order": 60
+          },
+          "codelensAi.maxTokens": {
+            "type": "number",
+            "default": 4096,
+            "minimum": 256,
+            "description": "Limite de tokens da resposta (provedor Anthropic e compatíveis com o protocolo dela). Nos compatíveis com OpenAI vale o limite do próprio provedor. Se a resposta for cortada, nada é aplicado.",
+            "order": 70
+          },
+          "codelensAi.timeoutSeconds": {
+            "type": "number",
+            "default": 0,
+            "minimum": 0,
+            "description": "Tempo limite por chamada, em segundos. 0 = automático (120 s; 300 s no Ollama).",
+            "order": 80
+          }
+        }
+      },
+      {
+        "title": "CodeLens AI · Commits",
+        "order": 4,
+        "properties": {
+          "codelensAi.commit.provider": {
+            "type": "string",
+            "enum": [
+              "",
+              "copilot",
+              "anthropic",
+              "openai",
+              "gemini",
+              "deepseek",
+              "groq",
+              "openrouter",
+              "cerebras",
+              "codestral",
+              "mistral",
+              "ollama",
+              "custom"
+            ],
+            "default": "",
+            "description": "Provedor só para mensagens de commit (vazio = o provedor principal). Um modelo barato costuma bastar.",
+            "order": 10
+          },
+          "codelensAi.commit.model": {
+            "type": "string",
+            "default": "",
+            "description": "Modelo só para mensagens de commit (vazio = o modelo do provedor).",
+            "order": 20
+          },
+          "codelensAi.commit.language": {
+            "type": "string",
+            "enum": [
+              "pt-BR",
+              "en",
+              "auto"
+            ],
+            "default": "pt-BR",
+            "enumDescriptions": [
+              "Português do Brasil (padrão).",
+              "Inglês.",
+              "Mesmo idioma dos últimos commits do repositório (sem histórico: português)."
+            ],
+            "description": "Idioma do assunto e do corpo da mensagem. O tipo (feat, fix…) e o rodapé \"BREAKING CHANGE:\" ficam sempre em inglês, como pede o padrão.",
+            "order": 30
+          },
+          "codelensAi.commit.emoji": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "default": "auto",
+            "enumDescriptions": [
+              "Usa emoji só se os últimos commits do repositório já usam, na mesma posição (padrão).",
+              "Sempre acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…).",
+              "Nunca usa emoji."
+            ],
+            "description": "Emoji na mensagem de commit. \"on\" e \"off\" prevalecem sobre qualquer pedido de emoji nas instruções.",
+            "order": 40
+          },
+          "codelensAi.commit.emojiPosition": {
+            "type": "string",
+            "enum": [
+              "afterColon",
+              "beforeType"
+            ],
+            "default": "afterColon",
+            "enumDescriptions": [
+              "feat(core): ✨ assunto — mantém compatibilidade com commitlint e semantic-release (padrão).",
+              "✨ feat(core): assunto — estilo gitmoji; ferramentas que leem o tipo no início da mensagem podem não reconhecê-lo."
+            ],
+            "description": "Onde o emoji aparece. No modo \"auto\", sem esta configuração explícita, copia a posição usada pelo histórico.",
+            "order": 50
+          },
+          "codelensAi.commit.body": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "never",
+              "always"
+            ],
+            "default": "auto",
+            "description": "Corpo da mensagem: só quando ajudar (auto), nunca ou sempre.",
+            "order": 60
+          },
+          "codelensAi.commit.instructions": {
+            "type": "string",
+            "default": "",
+            "editPresentation": "multilineText",
+            "description": "Instruções extras para as mensagens (estilo, escopos permitidos, tickets…). Somam-se ao arquivo de instruções do projeto.",
+            "order": 70
+          },
+          "codelensAi.commit.instructionsFile": {
+            "type": "string",
+            "default": ".codelensAi/commit.md",
+            "description": "Arquivo de instruções do projeto, relativo à raiz do repositório (vale para a equipe toda). Só é lido em workspaces confiáveis. Comando: \"Criar/abrir instruções de commit do projeto\".",
+            "order": 80
+          },
+          "codelensAi.commit.useRecentCommits": {
+            "type": "boolean",
+            "default": true,
+            "description": "Envia os assuntos dos últimos 10 commits para o modelo imitar o estilo do repositório.",
+            "order": 90
+          },
+          "codelensAi.commit.maxDiffChars": {
+            "type": "number",
+            "default": 12000,
+            "minimum": 2000,
+            "description": "Limite de caracteres do diff enviado ao modelo. Lockfiles, binários e arquivos gerados nunca são enviados.",
+            "order": 100
+          },
+          "codelensAi.commit.maxAttempts": {
+            "type": "number",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Tentativas ao gerar a mensagem de commit em falhas passageiras (rede, tempo limite, erro 5xx, limite de taxa) ou resposta fora do formato.",
+            "order": 110
+          },
+          "codelensAi.commit.maxCommits": {
+            "type": "number",
+            "default": 8,
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Máximo de commits propostos ao dividir as alterações pendentes.",
+            "order": 120
+          },
+          "codelensAi.commit.useEmoji": {
+            "type": "boolean",
+            "default": true,
+            "description": "Acrescenta o emoji do tipo (✨ feat, 🐛 fix, 💥 breaking…). Este liga/desliga prevalece sobre qualquer pedido de emoji nas instruções: desligado, nenhum emoji sai na mensagem.",
+            "deprecationMessage": "Substituída por codelensAi.commit.emoji (auto, on ou off). Se você já definiu este valor, ele ainda é respeitado.",
+            "order": 130
+          }
         }
       }
-    },
+    ],
     "menus": {
       "scm/title": [
         {
