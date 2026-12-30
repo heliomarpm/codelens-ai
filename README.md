@@ -24,7 +24,7 @@
 
 |                     Inline CodeLens Actions                     |            Conventional Commits in Source Control             |
 | :-------------------------------------------------------------: | :-----------------------------------------------------------: |
-| ![CodeLens AI inline actions](./assets/screenshot-codelens.png) | ![CodeLens AI commit message](./assets/screenshot-commit.png) |
+| ![CodeLens AI inline actions](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-codelens.png) | ![CodeLens AI commit message](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-commit.png) |
 
 ## Quick Start
 

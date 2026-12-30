@@ -26,8 +26,8 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 ## Prévia
 
 |                   Ações CodeLens na linha                    |                  Mensagens de commit no Source Control                  |
-| :----------------------------------------------------------: | :---------------------------------------------------------------------: |
-| ![Ações CodeLens na linha](./assets/screenshot-codelens.png) | ![Mensagem de commit no Source Control](./assets/screenshot-commit.png) |
+| :-----------------------------: | :---------------------------------------------------------------------: |
+| ![Ações CodeLens na linha](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-codelens.png) | ![Mensagem de commit no Source Control](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-commit.png) |
 
 ## Início rápido
 
