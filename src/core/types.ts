@@ -39,6 +39,8 @@ export interface Prepared {
 	type: ApiKind;
 	source?: string;
 	existingTestUri?: vscode.Uri;
+	testFramework?: string;
+	targetTestRel?: string;
 }
 
 export type Outcome = "applied" | "discarded" | "stale" | "opened";

@@ -100,13 +100,17 @@ export async function prepare(job: Job, opts: { api?: boolean } = {}): Promise<P
 	});
 
 	let existingTestUri: vscode.Uri | undefined;
+	let testFramework: string | undefined;
+	let targetTestRel: string | undefined;
 	if (type === "newFile") {
 		const folder = vscode.workspace.getWorkspaceFolder?.(job.uri) ?? vscode.workspace.workspaceFolders?.[0];
+		const relSource = vscode.workspace.asRelativePath(job.uri, false);
 		const extraSections: string[] = [];
 
 		if (folder) {
 			const framework = await detectWorkspaceTestFramework(folder);
 			if (framework) {
+				testFramework = framework.name;
 				extraSections.push(`FRAMEWORK DE TESTES DETECTADO: ${framework.name}. ${framework.hint}`);
 			}
 		}
@@ -123,6 +127,7 @@ export async function prepare(job: Job, opts: { api?: boolean } = {}): Promise<P
 			const existingDoc = await vscode.workspace.openTextDocument(existingTestUri);
 			const existingContent = compactExistingTestContent(existingDoc.getText(), MAX_EXISTING_TEST_CHARS);
 			const relTest = vscode.workspace.asRelativePath(existingTestUri, false);
+			targetTestRel = relTest;
 			extraSections.push(
 				[
 					`ARQUIVO DE TESTES EXISTENTE (\`${relTest}\`):`,
@@ -136,6 +141,7 @@ export async function prepare(job: Job, opts: { api?: boolean } = {}): Promise<P
 				].join("\n")
 			);
 		} else {
+			targetTestRel = defaultTestFilePath(relSource, doc.languageId);
 			extraSections.push(
 				"REGRAS: use apenas imports reais do arquivo fonte e do framework detectado, não invente mocks nem caminhos de módulos e devolva o arquivo de testes COMPLETO e válido."
 			);
@@ -146,7 +152,7 @@ export async function prepare(job: Job, opts: { api?: boolean } = {}): Promise<P
 		}
 	}
 
-	return { job, doc, lines, top, version: doc.version, basePrompt, type, existingTestUri };
+	return { job, doc, lines, top, version: doc.version, basePrompt, type, existingTestUri, testFramework, targetTestRel };
 }
 
 async function deliverTestFile(doc: vscode.TextDocument, job: Job, result: string, source?: string, knownExistingUri?: vscode.Uri): Promise<Outcome> {

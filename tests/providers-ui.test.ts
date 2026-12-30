@@ -11,11 +11,23 @@ let inputBoxQueue: Array<string | undefined> = [];
 let warningChoice: string | undefined;
 let errorChoice: string | undefined;
 let lmAvailableMock = false;
+let workspaceTrusted = true;
+let validateAndRepairImpl: (opts: {
+	generateFix: (prompt: string, attempt: number) => Promise<string | undefined>;
+	applyCode: (code: string) => Promise<void>;
+}) => Promise<{ passed: boolean; attempts: number }> = async () => ({ passed: true, attempts: 0 });
 let fetchMock: (url: string) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }> = async () => ({
 	ok: true,
 	status: 200,
 	text: async () => JSON.stringify({ data: [{ id: "model-a" }] }),
 });
+
+vi.mock("../src/execution/test-runner", () => ({
+	validateAndRepairTest: (opts: {
+		generateFix: (prompt: string, attempt: number) => Promise<string | undefined>;
+		applyCode: (code: string) => Promise<void>;
+	}) => validateAndRepairImpl(opts),
+}));
 
 vi.stubGlobal("fetch", (url: string) => fetchMock(url));
 
@@ -67,10 +79,19 @@ vi.mock("vscode", () => {
 			}),
 		},
 		workspace: {
+			get isTrusted() {
+				return workspaceTrusted;
+			},
 			workspaceFolders: [{ uri: { fsPath: "/ws" } }],
 			getWorkspaceFolder: () => ({ uri: { fsPath: "/ws" } }),
 			fs: {
 				stat: async () => {
+					throw new Error("ENOENT");
+				},
+				readFile: async (uri: { path?: string }) => {
+					if (uri.path?.endsWith("/package.json")) {
+						return new TextEncoder().encode(JSON.stringify({ devDependencies: { vitest: "^5.0.0" } }));
+					}
 					throw new Error("ENOENT");
 				},
 				createDirectory: async () => {},
@@ -317,7 +338,7 @@ describe("execution/providers-ui", () => {
 
 		await runApi(makeJob(), "openai", async () => {});
 		await runApi(makeJob({ id: "test", type: "chat", apiType: "newFile" }), "openai", async () => {});
-		expect(infoMessages.some((m) => m.includes("sem enxergar o resto do projeto"))).toBe(true);
+		expect(infoMessages.some((m) => m.includes("sem enxergar o resto do projeto"))).toBe(false);
 
 		fetchMock = async () => ({
 			ok: true,
@@ -396,5 +417,36 @@ describe("execution/providers-ui", () => {
 		errorChoice = undefined;
 		await runApi(makeJob(), "openai", async () => {});
 		expect(errorMessages.length).toBeGreaterThan(0);
+	});
+
+	it("runApi executa validateAndRepairTest para newFile e cobre generateFix e applyCode", async () => {
+		workspaceTrusted = true;
+		configValues.set("providers", { openai: { model: "gpt-4o" } });
+		secretsStore.set("codelensAi.apiKey.openai", "sk-ok");
+		fetchMock = async () => ({
+			ok: true,
+			status: 200,
+			text: async () => JSON.stringify({ choices: [{ message: { content: "```ts\nit('ok', () => {});\n```" }, finish_reason: "stop" }] }),
+		});
+
+		const generated: Array<string | undefined> = [];
+		const appliedCount = { value: 0 };
+		validateAndRepairImpl = async (opts) => {
+			const fixed = await opts.generateFix("fix prompt", 1);
+			generated.push(fixed);
+			if (fixed) {
+				await opts.applyCode(fixed);
+				appliedCount.value++;
+			}
+			// cobre erro não-cancelado no generateFix
+			fetchMock = async () => ({ ok: false, status: 500, text: async () => '{"error":{"message":"boom"}}' });
+			generated.push(await opts.generateFix("fix prompt 2", 2));
+			return { passed: true, attempts: 1 };
+		};
+
+		await runApi(makeJob({ id: "test", type: "chat", apiType: "newFile" }), "openai", async () => {});
+		expect(generated[0]).toContain("it('ok', () => {});");
+		expect(generated[1]).toBeUndefined();
+		expect(appliedCount.value).toBe(1);
 	});
 });

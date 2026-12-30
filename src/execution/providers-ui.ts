@@ -7,6 +7,7 @@ import * as providers from "../utils/providers";
 import { extractCode, splitAnswer } from "../utils/text";
 import { deliver, prepare } from "./editor";
 import { showExplanation } from "./explanation";
+import { validateAndRepairTest } from "./test-runner";
 
 export function updateStatusBar(): void {
 	const { statusItem } = getRuntime();
@@ -225,14 +226,6 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 	if (!p) return;
 
 	const kind = p.type;
-	const { state } = getRuntime();
-	if (kind === "newFile" && !state.get("apiTestsNoticeShown")) {
-		await state.update("apiTestsNoticeShown", true);
-		void vscode.window.showInformationMessage(
-			'CodeLens AI: pela API, "Testes" gera o arquivo de testes sem enxergar o resto do projeto nem rodar a suíte. Para o fluxo completo, use o provedor GitHub Copilot com o chat em modo Agent.'
-		);
-	}
-
 	const wantExplanation = kind === "replace" && cfg().get<string>("explanationTarget", "output") !== "off";
 	const prompt = kind === "explain" ? p.basePrompt : `${p.basePrompt}\n\n${formatHint(kind, wantExplanation)}`;
 
@@ -279,4 +272,36 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 	}
 	const outcome = await deliver(p, code);
 	if (outcome === "applied" && explanation) showExplanation(job, result.label, explanation);
+
+	if (kind === "newFile" && (outcome === "opened" || outcome === "applied") && p.testFramework && p.targetTestRel && vscode.workspace.isTrusted) {
+		const folder = vscode.workspace.getWorkspaceFolder?.(job.uri) ?? vscode.workspace.workspaceFolders?.[0];
+		if (!folder) return;
+		const usedProvider = result.label.includes(PROVIDER_LABEL[id]) ? id : (fallbackChoice()?.provider ?? id);
+		if (usedProvider === "copilot") return;
+		await validateAndRepairTest({
+			folder,
+			frameworkName: p.testFramework,
+			relTestPath: p.targetTestRel,
+			languageId: p.doc.languageId,
+			initialCode: code,
+			generateFix: async (fixPrompt, attempt) => {
+				try {
+					const fixRes = await executeApiGeneration(usedProvider, fixPrompt, {
+						modelOverride: job.action.model,
+						title: `CodeLens AI · Corrigindo testes (tentativa ${attempt})`,
+						logContext: `API test-fix ${attempt}: ${p.targetTestRel}`,
+					});
+					return fixRes ? extractCode(fixRes.text) : undefined;
+				} catch (err) {
+					if (err instanceof providers.ProviderError && err.code === "cancelled") return undefined;
+					log(`test-runner: falha ao gerar correção (${attempt}): ${describe(err)}`);
+					return undefined;
+				}
+			},
+			applyCode: async (fixedCode) => {
+				const targetUri = vscode.Uri.joinPath(folder.uri, ...p.targetTestRel!.split("/"));
+				await deliver({ ...p, existingTestUri: targetUri }, fixedCode);
+			},
+		});
+	}
 }

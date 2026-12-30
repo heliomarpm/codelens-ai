@@ -183,3 +183,55 @@ export function compactExistingTestContent(content: string, maxChars = 12000): s
 	const tail = trimmed.slice(trimmed.length - Math.max(500, tailSize)).trimStart();
 	return `${head}\n\n// ... [trecho intermediário omitido por tamanho] ...\n\n${tail}`;
 }
+
+export interface TestCommand {
+	cmd: string;
+	args: string[];
+}
+
+/** Monta o comando de execução isolada para o arquivo de teste (sem shell). */
+export function buildTestCommand(frameworkName: string, relTestPath: string, isWindows = false): TestCommand | undefined {
+	const norm = relTestPath.replace(/\\/g, "/");
+	const npx = isWindows ? "npx.cmd" : "npx";
+	switch (frameworkName) {
+		case "Vitest":
+			return { cmd: npx, args: ["vitest", "run", norm] };
+		case "Jest":
+			return { cmd: npx, args: ["jest", norm] };
+		case "Mocha":
+			return { cmd: npx, args: ["mocha", norm] };
+		case "node:test":
+			return { cmd: "node", args: ["--test", norm] };
+		case "pytest":
+			return { cmd: "pytest", args: [norm] };
+		case "PHPUnit":
+			return { cmd: isWindows ? "vendor\\bin\\phpunit.bat" : "vendor/bin/phpunit", args: [norm] };
+		case "Pest":
+			return { cmd: isWindows ? "vendor\\bin\\pest.bat" : "vendor/bin/pest", args: [norm] };
+		case "go test": {
+			const slash = norm.lastIndexOf("/");
+			const pkg = slash >= 0 ? `./${norm.slice(0, slash)}` : ".";
+			return { cmd: "go", args: ["test", pkg] };
+		}
+		default:
+			return undefined;
+	}
+}
+
+export function buildTestFixPrompt(relTestPath: string, languageId: string, currentTestCode: string, errorOutput: string): string {
+	return [
+		`O arquivo de testes \`${relTestPath}\` falhou ao ser executado.`,
+		"Corrija o arquivo de testes abaixo mantendo os testes existentes válidos, sem duplicar imports nem inventar caminhos de módulos.",
+		"Devolva SOMENTE o arquivo de testes COMPLETO e corrigido dentro de um único bloco de código.",
+		"",
+		"Erro da execução:",
+		"```text",
+		errorOutput.trim().slice(-4000),
+		"```",
+		"",
+		`Arquivo atual (\`${relTestPath}\`):`,
+		`\`\`\`${languageId}`,
+		currentTestCode.trimEnd(),
+		"```",
+	].join("\n");
+}
