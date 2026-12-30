@@ -8,6 +8,7 @@ on:
     workflows: ["Semantic Release"]
     types: [completed]
     branches: [main]
+
   workflow_dispatch:
     inputs:
       tag:
@@ -32,7 +33,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     outputs:
-      should_publish: ${{ steps.check.outputs.should_publish }}
+      has_new_release: ${{ steps.check.outputs.has_new_release }}
       release_tag: ${{ steps.check.outputs.release_tag }}
     steps:
       - name: Identificar tag da release
@@ -44,7 +45,7 @@ jobs:
         shell: bash
         run: |
           if [ -n "$MANUAL_TAG" ]; then
-            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "has_new_release=true" >> "$GITHUB_OUTPUT"
             echo "release_tag=$MANUAL_TAG" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -52,7 +53,7 @@ jobs:
           LATEST_JSON=$(gh release list --repo "${{ github.repository }}" --limit 1 --json tagName,createdAt --jq '.[0] // empty')
           if [ -z "$LATEST_JSON" ]; then
             echo "Nenhuma release encontrada."
-            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "has_new_release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -61,47 +62,49 @@ jobs:
 
           if [ "$REL_DATE" \> "$RUN_CREATED_AT" ] || [ "$REL_DATE" = "$RUN_CREATED_AT" ]; then
             echo "Nova release detectada: $TAG ($REL_DATE >= $RUN_CREATED_AT)"
-            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "has_new_release=true" >> "$GITHUB_OUTPUT"
             echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
           else
             echo "Nenhuma nova release gerada neste workflow (última: $TAG em $REL_DATE < $RUN_CREATED_AT)."
-            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "has_new_release=false" >> "$GITHUB_OUTPUT"
           fi
 
+  package:
+    name: "📦 Empacotar"
+    needs: check-release
+    if: ${{ needs.check-release.outputs.has_new_release == 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Flags de publicação
         env:
-          SHOULD_PUBLISH: ${{ steps.check.outputs.should_publish }}
+          has_new_release: ${{ needs.check-release.outputs.has_new_release }}
           PUBLISH_VSCODE: ${{ vars.PUBLISH_VSCODE }}
           PUBLISH_OPENVSX: ${{ vars.PUBLISH_OPENVSX }}
         shell: bash
         run: |
-          echo "should_publish=${SHOULD_PUBLISH}"
+          echo "has_new_release=${has_new_release}"
           echo "PUBLISH_VSCODE=${PUBLISH_VSCODE:-<nao definida>}"
           echo "PUBLISH_OPENVSX=${PUBLISH_OPENVSX:-<nao definida>}"
 
       - name: Checkout da tag da release
-        if: ${{ steps.check.outputs.should_publish == 'true' }}
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.check.outputs.release_tag }}
+          ref: ${{ needs.check-release.outputs.release_tag }}
 
       - name: Configurar Node.js
-        if: ${{ steps.check.outputs.should_publish == 'true' }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
       - name: Instalar dependências
-        if: ${{ steps.check.outputs.should_publish == 'true' }}
         run: npm ci
 
       - name: Empacotar .vsix
-        if: ${{ steps.check.outputs.should_publish == 'true' }}
         run: npx --yes @vscode/vsce package --out "${{ env.VSIX_FILE }}"
 
       - name: Publicar artifact .vsix
-        if: ${{ steps.check.outputs.should_publish == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: vsix
@@ -110,8 +113,8 @@ jobs:
 
   publish-vscode:
     name: Publicar no VS Code Marketplace
-    needs: check-release
-    if: ${{ needs.check-release.outputs.should_publish == 'true' && vars.PUBLISH_VSCODE == 'true' }}
+    needs: package
+    if: ${{ vars.PUBLISH_VSCODE == 'true' }}
     runs-on: ubuntu-latest
     environment: openvsx
     permissions:
@@ -135,8 +138,8 @@ jobs:
 
   publish-openvsx:
     name: Publicar no Open VSX
-    needs: check-release
-    if: ${{ needs.check-release.outputs.should_publish == 'true' && vars.PUBLISH_OPENVSX == 'true' }}
+    needs: package
+    if: ${{ vars.PUBLISH_OPENVSX == 'true' }}
     runs-on: ubuntu-latest
     environment: openvsx
     permissions:
