@@ -324,4 +324,28 @@ describe("execution/editor", () => {
 		diffChoice = "Descartar";
 		expect(await deliver(prep!, updatedFile)).toBe("discarded");
 	});
+
+	it("applyEdit cobre substituição até a última linha e no meio do documento", async () => {
+		const doc = setDoc(["a", "b", "c"]);
+		expect(await applyEdit(doc, { start: 0, end: 0, text: "a2" })).toBe(true);
+		expect(appliedEdits[0].text).toBe("a2\n");
+		expect(await applyEdit(doc, { start: 1, end: 5, text: "b2" })).toBe(true);
+		expect(appliedEdits[1].text).toBe("b2");
+	});
+
+	it("prepare inclui imports reais do arquivo fonte ao gerar testes", async () => {
+		workspaceFolders = [{ uri: { path: "/ws", fsPath: "/ws", toString: () => "file:///ws" } }];
+		setDoc(['import { helper } from "./helper";', "", "export function sum(a: number, b: number) { return a + b; }"]);
+		const job: Job = {
+			uri: fakeDoc.uri as unknown as vscode.Uri,
+			sigLine: 2,
+			endLine: 2,
+			name: "sum",
+			action: { id: "test", title: "Testes", type: "newFile", prompt: "Gere testes para {{name}}" },
+			at: Date.now(),
+		};
+		const prep = await prepare(job, { api: true });
+		expect(prep?.basePrompt).toContain("IMPORTS REAIS DO ARQUIVO FONTE");
+		expect(prep?.basePrompt).toContain('import { helper } from "./helper";');
+	});
 });

@@ -525,4 +525,18 @@ describe("git/commit-service", () => {
 		await new Promise((r) => setTimeout(r, 10));
 		expect(errorMessages.some((m) => m.includes("não consegui dividir em commits"))).toBe(true);
 	});
+
+	it("editCommitInstructions avisa quando não há pasta aberta", async () => {
+		const { editCommitInstructions } = await import("../src/git/commit-service");
+		const vscodeMod = await import("vscode");
+		const ws = vscodeMod.workspace as unknown as { workspaceFolders: unknown };
+		const prevFolders = ws.workspaceFolders;
+		ws.workspaceFolders = undefined;
+		try {
+			await editCommitInstructions();
+			expect(warningMessages.some((m) => m.includes("abra uma pasta"))).toBe(true);
+		} finally {
+			ws.workspaceFolders = prevFolders;
+		}
+	});
 });

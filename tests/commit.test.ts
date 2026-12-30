@@ -34,6 +34,7 @@ describe("commit", () => {
 			atomicWarning: undefined,
 		});
 		expect(parseCommitJson("sem json")).toBeUndefined();
+		expect(parseCommitJson("{nao-e-json-valido}")).toBeUndefined();
 		expect(parseCommitJson('{"type":"feat"}')).toBeUndefined();
 		expect(parseCommitJson('{"type":"xyz","subject":"a","breaking":"true","breakingDescription":"b"}')?.type).toBe("chore");
 		expect(parseCommitJson('{"type":"fix","subject":"a","breaking":"true","breakingDescription":"b"}')?.breaking).toBe(true);
@@ -100,6 +101,11 @@ describe("commit", () => {
 		expect(c.text).toContain("src/a.ts");
 		expect(c.text.length).toBeLessThanOrEqual(6500);
 		expect(c.summary[0]).toContain("+1 −1");
+
+		// quando o limite total é atingido, omite os arquivos restantes por limite de tamanho
+		const tight = condenseDiff(f("src/one.ts", `+${"a".repeat(200)}`) + f("src/two.ts", `+${"b".repeat(200)}`), 260);
+		expect(tight.truncated).toBe(true);
+		expect(tight.omitted.some((o) => o.reason === "limite de tamanho")).toBe(true);
 	});
 
 	it("buildCommitPrompt inclui contexto, idioma e diff", () => {

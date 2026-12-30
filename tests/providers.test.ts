@@ -107,6 +107,24 @@ describe("providers", () => {
 			}),
 			"network"
 		);
+		await rejectsWithCode(
+			generate(call(), "p", {
+				fetchImpl: async () => {
+					const err = new Error("reset") as Error & { code?: string };
+					err.code = "ECONNRESET";
+					throw err;
+				},
+			}),
+			"network"
+		);
+		await rejectsWithCode(
+			generate(call(), "p", {
+				fetchImpl: async () => {
+					throw "raw error";
+				},
+			}),
+			"network"
+		);
 
 		// timeout e cancelamento respeitam o sinal
 		const hang: FetchLike = (_u, init) => new Promise((_res, rej) => init.signal?.addEventListener("abort", () => rej(new Error("aborted"))));

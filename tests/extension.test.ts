@@ -54,6 +54,7 @@ vi.mock("vscode", () => {
 			) {}
 		},
 		CodeActionKind: { QuickFix: "quickfix" },
+		DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
 		LanguageModelError,
 		SymbolKind: {
 			Module: 1,
@@ -176,7 +177,7 @@ describe("extension", () => {
 		]);
 	});
 
-	it("activate registra todos os comandos com e sem chat API e deactivate executa sem erro", () => {
+	it("activate registra todos os comandos com e sem chat API e deactivate executa sem erro", async () => {
 		const ctx1 = makeContext();
 		activate(ctx1);
 		expect(registeredCommands.has("codelensAi.run")).toBe(true);
@@ -186,6 +187,11 @@ describe("extension", () => {
 		expect(registeredCommands.has("codelensAi.commit.generate")).toBe(true);
 
 		configChangeListener?.({ affectsConfiguration: (s) => s === "codelensAi" });
+
+		// cobre os callbacks registrados para ações de diagnóstico (fix/explain)
+		const diag = { message: "err", range: { start: { line: 0 }, end: { line: 0 } } };
+		await registeredCommands.get("codelensAi.diagnostic.fix")?.({ path: "/src/foo.ts" }, diag);
+		await registeredCommands.get("codelensAi.diagnostic.explain")?.({ path: "/src/foo.ts" }, diag);
 
 		chatAvailable = false;
 		const ctx2 = makeContext();
