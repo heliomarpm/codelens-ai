@@ -5,7 +5,20 @@ const appliedEdits: Array<{ uri: string; range: { start: { line: number; charact
 const openedDocs: Array<{ language: string; content: string }> = [];
 const warnings: string[] = [];
 const statusMessages: string[] = [];
+const createdDirs: string[] = [];
+const writtenFiles: Array<{ uri: string; content: string }> = [];
+const existingFiles = new Set<string>();
+let workspaceFolders: Array<{ uri: { path: string; fsPath: string; toString: () => string } }> | undefined;
 let diffChoice: string | undefined = "Aplicar";
+let existingTestDoc: {
+	uri: { path: string; toString: () => string };
+	languageId: string;
+	eol: number;
+	version: number;
+	lineCount: number;
+	getText: () => string;
+	lineAt: (n: number) => { text: string };
+} | undefined;
 let fakeDoc: {
 	uri: { path: string; toString: () => string };
 	languageId: string;
@@ -47,16 +60,44 @@ vi.mock("vscode", () => {
 				...parts,
 				toString: () => `${parts.scheme}:${parts.path}${parts.query ? `?${parts.query}` : ""}`,
 			}),
+			joinPath: (base: { path: string }, ...parts: string[]) => {
+				const joined = `${base.path.replace(/\/+$/, "")}/${parts.join("/")}`;
+				return { path: joined, fsPath: joined, toString: () => `file://${joined}` };
+			},
 		},
 		workspace: {
+			get workspaceFolders() {
+				return workspaceFolders;
+			},
+			getWorkspaceFolder: () => workspaceFolders?.[0],
+			fs: {
+				stat: async (uri: { path: string }) => {
+					if (!existingFiles.has(uri.path)) throw new Error("ENOENT");
+					return {};
+				},
+				readFile: async (uri: { path: string }) => {
+					if (uri.path.endsWith("/package.json")) {
+						return new TextEncoder().encode(JSON.stringify({ devDependencies: { vitest: "^5.0.0" } }));
+					}
+					throw new Error("ENOENT");
+				},
+				createDirectory: async (uri: { path: string }) => {
+					createdDirs.push(uri.path);
+				},
+				writeFile: async (uri: { path: string }, bytes: Uint8Array) => {
+					writtenFiles.push({ uri: uri.path, content: new TextDecoder().decode(bytes) });
+					existingFiles.add(uri.path);
+				},
+			},
 			getConfiguration: () => ({
 				get: <T>(key: string, defaultValue?: T): T => (configValues.has(key) ? (configValues.get(key) as T) : (defaultValue as T)),
 			}),
-			openTextDocument: async (arg: { language: string; content: string } | { toString: () => string }) => {
+			openTextDocument: async (arg: { language: string; content: string } | { path?: string; toString: () => string }) => {
 				if ("content" in arg) {
 					openedDocs.push(arg);
 					return arg;
 				}
+				if (existingTestDoc && arg.path && arg.path === existingTestDoc.uri.path) return existingTestDoc;
 				return fakeDoc;
 			},
 			asRelativePath: (uri: { path: string }) => uri.path.replace(/^\//, ""),
@@ -103,6 +144,11 @@ describe("execution/editor", () => {
 		openedDocs.length = 0;
 		warnings.length = 0;
 		statusMessages.length = 0;
+		createdDirs.length = 0;
+		writtenFiles.length = 0;
+		existingFiles.clear();
+		workspaceFolders = undefined;
+		existingTestDoc = undefined;
 		diffChoice = "Aplicar";
 		configValues.set("applyMode", "apply");
 	});
@@ -210,5 +256,72 @@ describe("execution/editor", () => {
 		expect(await deliver(prepared, "function f() { return 2; }")).toBe("discarded");
 		expect(appliedEdits).toHaveLength(0);
 		expect(new ProposalProvider().provideTextDocumentContent(vscode.Uri.from({ scheme: "codelensAi", path: "/none" }))).toBe("");
+	});
+
+	it("deliver cria arquivo de teste no caminho padrão quando não existe no workspace", async () => {
+		workspaceFolders = [{ uri: { path: "/ws", fsPath: "/ws", toString: () => "file:///ws" } }];
+		const doc = setDoc(["export function sum(a: number, b: number) { return a + b; }"]);
+		const prepared: Prepared = {
+			job: {
+				uri: fakeDoc.uri as unknown as vscode.Uri,
+				sigLine: 0,
+				endLine: 0,
+				name: "sum",
+				action: { id: "test", title: "Testes", prompt: "" },
+				at: Date.now(),
+			},
+			doc,
+			lines: ["export function sum(a: number, b: number) { return a + b; }"],
+			top: 0,
+			version: 1,
+			basePrompt: "",
+			type: "newFile",
+		};
+
+		expect(await deliver(prepared, "it('soma', () => {});")).toBe("opened");
+		expect(createdDirs).toEqual(["/ws/tests"]);
+		expect(writtenFiles).toEqual([{ uri: "/ws/tests/sample.test.ts", content: "it('soma', () => {});\n" }]);
+	});
+
+	it("deliver substitui arquivo de teste existente pelo arquivo completo atualizado e prepare inclui contexto", async () => {
+		workspaceFolders = [{ uri: { path: "/ws", fsPath: "/ws", toString: () => "file:///ws" } }];
+		existingFiles.add("/ws/tests/sample.test.ts");
+		existingTestDoc = {
+			uri: { path: "/ws/tests/sample.test.ts", toString: () => "file:///ws/tests/sample.test.ts" },
+			languageId: "typescript",
+			eol: vscode.EndOfLine.LF,
+			version: 1,
+			lineCount: 1,
+			getText: () => "it('existente', () => {});",
+			lineAt: () => ({ text: "it('existente', () => {});" }),
+		};
+		const doc = setDoc(["export function sum(a: number, b: number) { return a + b; }"]);
+		const job: Job = {
+			uri: fakeDoc.uri as unknown as vscode.Uri,
+			sigLine: 0,
+			endLine: 0,
+			name: "sum",
+			action: { id: "test", title: "Testes", type: "newFile", prompt: "Gere testes para {{name}}" },
+			at: Date.now(),
+		};
+
+		const prep = await prepare(job, { api: true });
+		expect(prep?.existingTestUri?.path).toBe("/ws/tests/sample.test.ts");
+		expect(prep?.basePrompt).toContain("FRAMEWORK DE TESTES DETECTADO: Vitest");
+		expect(prep?.basePrompt).toContain("ARQUIVO DE TESTES EXISTENTE");
+		expect(prep?.basePrompt).toContain("NÃO duplique imports");
+		expect(prep?.basePrompt).toContain("it('existente', () => {});");
+
+		const updatedFile = "import { it } from 'vitest';\nit('existente', () => {});\nit('novo', () => {});";
+		expect(await deliver(prep!, updatedFile)).toBe("applied");
+		expect(appliedEdits).toHaveLength(1);
+		expect(appliedEdits[0].uri).toBe("file:///ws/tests/sample.test.ts");
+		expect(appliedEdits[0].text).toBe(`${updatedFile}\n`);
+		expect(doc.lineCount).toBe(1);
+
+		// modo diff em arquivo de teste existente (Descartar)
+		configValues.set("applyMode", "diff");
+		diffChoice = "Descartar";
+		expect(await deliver(prep!, updatedFile)).toBe("discarded");
 	});
 });

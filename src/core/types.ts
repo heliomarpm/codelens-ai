@@ -38,6 +38,7 @@ export interface Prepared {
 	basePrompt: string;
 	type: ApiKind;
 	source?: string;
+	existingTestUri?: vscode.Uri;
 }
 
 export type Outcome = "applied" | "discarded" | "stale" | "opened";
