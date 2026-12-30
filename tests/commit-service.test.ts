@@ -138,12 +138,14 @@ import { initRuntime } from "../src/core/runtime";
 import type { GitRepository } from "../src/git/client";
 import {
 	cancelCommit,
+	completeText,
 	completeWithRetry,
 	editCommitInstructions,
 	generateCommitMessage,
 	loadCommitInstructions,
 	reportCommitError,
 	resolveEmoji,
+	restoreCommitMessage,
 	withCommitBusy,
 } from "../src/git/commit-service";
 
@@ -418,5 +420,109 @@ describe("git/commit-service", () => {
 		await reportCommitError(new ProviderError("bad key", "auth"), "openai", async () => {});
 		errorChoice = "Escolher modelo";
 		await reportCommitError(new ProviderError("bad model", "model"), "openai", async () => {});
+	});
+
+	it("restoreCommitMessage cobre histórico vazio, seleção e confirmação de substituição", async () => {
+		const vscodeMod = await import("vscode");
+		const stateStore = new Map<string, unknown>();
+		initRuntime({
+			globalState: {
+				get: (k: string) => stateStore.get(k),
+				update: async (k: string, v: unknown) => {
+					stateStore.set(k, v);
+				},
+			},
+			secrets: { get: async () => undefined, store: async () => {}, delete: async () => {} },
+			subscriptions: [],
+		} as unknown as vscode.ExtensionContext);
+
+		const repo = {
+			rootUri: { fsPath: "/repo" },
+			inputBox: { value: "existente" },
+			state: { indexChanges: [], workingTreeChanges: [], untrackedChanges: [] },
+		};
+		gitRepo = repo;
+
+		// histórico vazio
+		await restoreCommitMessage();
+		expect(infoMessages.some((m) => m.includes("não há mensagens de commit no histórico"))).toBe(true);
+
+		// salva uma mensagem e restaura confirmando substituição
+		const { saveCommitHistory } = await import("../src/git/commit-history");
+		const rt = (await import("../src/core/runtime")).getRuntime();
+		await saveCommitHistory(rt.state, "/repo", {
+			message: "feat: restaurada\n\n- motivo A",
+			label: "Copilot",
+			createdAt: Date.now(),
+		});
+
+		const prevPick = vscodeMod.window.showQuickPick;
+		(vscodeMod.window as unknown as { showQuickPick: unknown }).showQuickPick = async (items: Array<{ entry: unknown }>) => items[0];
+		try {
+			infoChoice = "Cancelar";
+			await restoreCommitMessage();
+			expect(repo.inputBox.value).toBe("existente");
+
+			infoChoice = "Substituir";
+			await restoreCommitMessage();
+			expect(repo.inputBox.value).toBe("feat: restaurada\n\n- motivo A");
+		} finally {
+			(vscodeMod.window as unknown as { showQuickPick: unknown }).showQuickPick = prevPick;
+		}
+	});
+
+	it("completeText alterna para fallbackProvider em erro elegível e onSplitCommits captura erro", async () => {
+		const { ProviderError } = await import("../src/utils/providers");
+		configValues.set("fallbackProvider", "copilot");
+		configValues.set("fallbackModel", "m1");
+		configValues.set("providers", { openai: { model: "gpt-4o" } });
+		lmModels = [makeModel(["ok via fallback"])];
+
+		const prevFetch = globalThis.fetch;
+		vi.stubGlobal("fetch", async () => ({
+			ok: false,
+			status: 429,
+			text: async () => '{"error":{"message":"Quota exceeded"}}',
+		}));
+		const rt = (await import("../src/core/runtime")).getRuntime();
+		const prevSecrets = rt.secrets;
+		(rt as unknown as { secrets: unknown }).secrets = {
+			get: async () => "sk-test",
+			store: async () => {},
+			delete: async () => {},
+		};
+		try {
+			const res = await completeText("p", "t", { provider: "openai", model: "gpt-4o" });
+			expect(res?.text).toBe("ok via fallback");
+		} finally {
+			vi.stubGlobal("fetch", prevFetch);
+			(rt as unknown as { secrets: unknown }).secrets = prevSecrets;
+		}
+
+		// atomicWarning com falha no onSplitCommits
+		configValues.delete("fallbackProvider");
+		lmModels = [
+			makeModel([
+				JSON.stringify({
+					type: "feat",
+					subject: "add x",
+					breaking: false,
+					atomicWarning: "mistura assuntos",
+				}),
+			]),
+		];
+		gitRepo = {
+			rootUri: { fsPath: "/repo" },
+			inputBox: { value: "" },
+			state: { indexChanges: [{ uri: { fsPath: "/repo/a.ts" } }], workingTreeChanges: [], untrackedChanges: [] },
+			diff: async () => "diff --git a/a.ts b/a.ts\n+1\n",
+			log: async () => [],
+		};
+		infoChoice = "Dividir em commits";
+		await generateCommitMessage(undefined, async () => {
+			throw new ProviderError("erro ao dividir", "http", 500);
+		});
+		await new Promise((r) => setTimeout(r, 10));
+		expect(errorMessages.some((m) => m.includes("não consegui dividir em commits"))).toBe(true);
 	});
 });

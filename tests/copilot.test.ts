@@ -246,6 +246,33 @@ describe("execution/copilot", () => {
 		expect(configValues.get("modelId")).toBe("m2");
 	});
 
+	it("askModel lança ProviderError timeout quando excede timeoutSeconds", async () => {
+		vi.useFakeTimers();
+		try {
+			configValues.set("timeoutSeconds", 1);
+			lmModels = [
+				{
+					id: "slow",
+					name: "Slow",
+					vendor: "copilot",
+					family: "gpt",
+					sendRequest: async () => ({
+						text: (async function* () {
+							await new Promise((resolve) => setTimeout(resolve, 5000));
+							yield "tarde demais";
+						})(),
+					}),
+				},
+			];
+			const p = askModel("hi", "t");
+			const assertion = expect(p).rejects.toMatchObject({ name: "ProviderError", code: "timeout" });
+			await vi.advanceTimersByTimeAsync(5100);
+			await assertion;
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("runDirect aplica código, avisa vazio, trata erro de quota e fallbackToChat", async () => {
 		lmModels = [makeModel("m1", "```ts\nfunction fn() { return 2; }\n```")];
 		await runDirect(makeJob(), async () => {});

@@ -59,6 +59,20 @@ describe("diagnostics", () => {
 
 		const errorDiag = { severity: 0, range, message: "boom", code: { value: "TS2322" }, source: "ts" } as unknown as vscode.Diagnostic;
 		expect(toDiagnosticInfo(errorDiag)).toEqual({ severity: "error", line: 2, message: "boom", code: "TS2322", source: "ts" });
+		expect(toDiagnosticInfo({ severity: 2, range, message: "info" } as unknown as vscode.Diagnostic)).toEqual({
+			severity: "info",
+			line: 2,
+			message: "info",
+			code: undefined,
+			source: undefined,
+		});
+		expect(toDiagnosticInfo({ severity: 3, range, message: "hint", code: 404 } as unknown as vscode.Diagnostic)).toEqual({
+			severity: "hint",
+			line: 2,
+			message: "hint",
+			code: "404",
+			source: undefined,
+		});
 
 		const actions = provider.provideCodeActions(doc, range, { diagnostics: [errorDiag] } as vscode.CodeActionContext);
 		expect(actions.map((a) => a.title)).toEqual(["CodeLens AI: Corrigir erro", "CodeLens AI: Explicar erro"]);

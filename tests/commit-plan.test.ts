@@ -391,5 +391,17 @@ describe("git/commit-plan", () => {
 		await applyPlan({ toString: () => planDocUri } as unknown as vscode.Uri);
 		await new Promise((resolve) => setTimeout(resolve, 10));
 		expect(errorMessages.some((m) => m.includes("não consegui desfazer"))).toBe(true);
+
+		// repo.log rejeita silenciosamente durante splitCommits
+		gitRepo = {
+			rootUri: { fsPath: "/repo" },
+			state: { indexChanges: [], workingTreeChanges: [{ uri: { fsPath: "/repo/a.ts" }, status: 5 }], untrackedChanges: [] },
+			diff: async () => "diff --git a/a.ts b/a.ts\n+1\n",
+			log: async () => {
+				throw new Error("no log");
+			},
+			status: async () => {},
+		};
+		await splitCommits();
 	});
 });

@@ -60,9 +60,22 @@ vi.mock("vscode", () => {
 		},
 		Uri: {
 			from: (parts: { scheme: string; path: string }) => ({ ...parts, toString: () => `${parts.scheme}:${parts.path}` }),
+			joinPath: (base: { fsPath: string }, ...parts: string[]) => ({
+				path: `${base.fsPath}/${parts.join("/")}`,
+				fsPath: `${base.fsPath}/${parts.join("/")}`,
+				toString: () => `file://${base.fsPath}/${parts.join("/")}`,
+			}),
 		},
 		workspace: {
 			workspaceFolders: [{ uri: { fsPath: "/ws" } }],
+			getWorkspaceFolder: () => ({ uri: { fsPath: "/ws" } }),
+			fs: {
+				stat: async () => {
+					throw new Error("ENOENT");
+				},
+				createDirectory: async () => {},
+				writeFile: async () => {},
+			},
 			getConfiguration: () => ({
 				get: <T>(key: string, defaultValue?: T): T => (configValues.has(key) ? (configValues.get(key) as T) : (defaultValue as T)),
 				update: async (key: string, value: unknown) => {
@@ -373,5 +386,15 @@ describe("execution/providers-ui", () => {
 		await runApi(makeJob(), "openai", async () => {});
 		expect(callCount).toBe(2);
 		expect(errorMessages).toHaveLength(0);
+
+		// quando o fallback também falha, reporta o erro do provedor de fallback
+		fetchMock = async (url: string) => ({
+			ok: false,
+			status: url.includes("openai.com") ? 429 : 500,
+			text: async () => '{"error":{"message":"boom"}}',
+		});
+		errorChoice = undefined;
+		await runApi(makeJob(), "openai", async () => {});
+		expect(errorMessages.length).toBeGreaterThan(0);
 	});
 });

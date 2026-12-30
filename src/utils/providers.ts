@@ -136,6 +136,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Extrai um identificador de erro (`code`) de um objeto de erro desconhecido.
+ *
+ * Esta função verifica se o argumento é um objeto e busca por uma propriedade
+ * `code` do tipo string. Ela prioriza a busca na propriedade `cause` (se esta
+ * for um objeto contendo um `code`), o que é comum em erros com causa subjacente.
+ * Se nenhum `code` for encontrado, retorna uma string vazia.
+ *
+ * @param {unknown} err - Um valor desconhecido supostamente representando um erro.
+ * @returns {string}	O código do erro se encontrado e do tipo string; caso contrário, uma string vazia.
+ *
+ * @example
+ * ```ts
+ * const myErr = new Error("Falha");
+ * (myErr as any).code = "DB_TIMEOUT";
+ *
+ * const code = getErrorCode(myErr);
+ * console.log(code); // "DB_TIMEOUT"
+ *
+ * const errWithCause = new Error("Erro externo");
+ * (errWithCause as any).cause = { code: "NET_ERROR" };
+ *
+ * const causeCode = getErrorCode(errWithCause);
+ * console.log(causeCode); // "NET_ERROR"
+ * ```
+ */
 function getErrorCode(err: unknown): string {
 	if (!isRecord(err)) return "";
 	if (isRecord(err.cause) && typeof err.cause.code === "string") return err.cause.code;

@@ -175,4 +175,58 @@ describe("git/pr-service", () => {
 		await generatePrDescription();
 		expect(openedMarkdown).toBe("");
 	});
+
+	it("cobre erro em diff --stat, descrição vazia, cancelamento e erro do modelo", async () => {
+		// diff --stat falha, mas log funciona
+		execFileMock.mockImplementation((_c: string, args: string[], _o: unknown, cb: (e: Error | null, s: string, se: string) => void) => {
+			if (args[0] === "for-each-ref") cb(null, "main\n", "");
+			else if (args[0] === "log") cb(null, "feat: x\n", "");
+			else cb(new Error("diff failed"), "", "diff failed");
+		});
+		// resposta vazia
+		lmModels = [
+			{
+				id: "m1",
+				name: "Model m1",
+				vendor: "copilot",
+				family: "gpt",
+				sendRequest: async () => ({
+					text: (async function* () {
+						yield "   ";
+					})(),
+				}),
+			},
+		];
+		await generatePrDescription();
+		expect(warningMessages.some((m) => m.includes("descrição vazia"))).toBe(true);
+
+		// erro no modelo (não cancelado)
+		lmModels = [
+			{
+				id: "m1",
+				name: "Model m1",
+				vendor: "copilot",
+				family: "gpt",
+				sendRequest: async () => {
+					throw new Error("falha no modelo");
+				},
+			},
+		];
+		await generatePrDescription();
+
+		// cancelado (ProviderError cancelled)
+		const { ProviderError } = await import("../src/utils/providers");
+		lmModels = [
+			{
+				id: "m1",
+				name: "Model m1",
+				vendor: "copilot",
+				family: "gpt",
+				sendRequest: async () => {
+					throw new ProviderError("cancel", "cancelled");
+				},
+			},
+		];
+		await generatePrDescription();
+	});
 });
