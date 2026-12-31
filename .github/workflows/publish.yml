@@ -28,7 +28,7 @@ concurrency:
 
 env:
   NODE_VERSION: ">=22"
-  VSIX_FILE: codelens-ai.vsix
+  VSIX_FILE: codelens-ia.vsix
 
 jobs:
   check-release:
