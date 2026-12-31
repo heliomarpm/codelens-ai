@@ -5,6 +5,13 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
+# [1.4.0](https://github.com/heliomarpm/codelens-ai/compare/v1.3.0...v1.4.0) (2026-12-31)
+
+
+### Features
+
+* **workflow:** ✨ otimizar empacotamento release ([9371748](https://github.com/heliomarpm/codelens-ai/commit/93717488afe3d2122a4a6bf7f76affbc16b8fa2c))
+
 # [1.3.0](https://github.com/heliomarpm/codelens-ai/compare/v1.2.0...v1.3.0) (2026-12-30)
 
 
