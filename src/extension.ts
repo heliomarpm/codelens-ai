@@ -100,7 +100,7 @@ async function dispatch(job: Job): Promise<void> {
 async function run(uri: vscode.Uri, sigLine: number, endLine: number, name: string, actionId: string): Promise<void> {
 	const action = activeActions().find((a) => a.id === actionId);
 	if (!action) {
-		vscode.window.showWarningMessage(`CodeLens AI: ação "${actionId}" não encontrada.`);
+		vscode.window.showWarningMessage(`CodeLens IA: ação "${actionId}" não encontrada.`);
 		return;
 	}
 	let input: string | undefined;
@@ -165,7 +165,7 @@ async function pick(): Promise<void> {
 	};
 	walk(symbols);
 	if (!found) {
-		vscode.window.showInformationMessage("CodeLens AI: nenhum símbolo sob o cursor.");
+		vscode.window.showInformationMessage("CodeLens IA: nenhum símbolo sob o cursor.");
 		return;
 	}
 	const sym: vscode.DocumentSymbol = found;
@@ -195,7 +195,7 @@ async function selectModel(): Promise<boolean> {
 }
 
 /**
- * Ponto de entrada principal da extensão CodeLens AI.
+ * Ponto de entrada principal da extensão CodeLens IA.
  *
  * Inicializa o runtime, configura o status bar, registra todos os provedores,
  * comandos e participantes de chat necessários para o funcionamento da extensão.

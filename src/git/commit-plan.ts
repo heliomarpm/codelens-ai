@@ -40,7 +40,7 @@ export async function splitCommits(arg?: unknown): Promise<void> {
 	const { git, repo } = acquired;
 
 	if ((repo.state.mergeChanges?.length ?? 0) > 0 || repo.state.rebaseCommit) {
-		vscode.window.showWarningMessage("CodeLens AI: há um merge ou rebase em andamento. Conclua-o antes de dividir em commits.");
+		vscode.window.showWarningMessage("CodeLens IA: há um merge ou rebase em andamento. Conclua-o antes de dividir em commits.");
 		return;
 	}
 	const all = collectChanges(repo);
@@ -48,12 +48,12 @@ export async function splitCommits(arg?: unknown): Promise<void> {
 	const files = all.filter((f) => !commit.isSecretPath(f.path));
 	if (!files.length) {
 		vscode.window.showInformationMessage(
-			secretPaths.length ? "CodeLens AI: só há arquivos que parecem segredos (.env, chaves…), que nunca são incluídos." : "CodeLens AI: não há alterações para commitar."
+			secretPaths.length ? "CodeLens IA: só há arquivos que parecem segredos (.env, chaves…), que nunca são incluídos." : "CodeLens IA: não há alterações para commitar."
 		);
 		return;
 	}
 	if (files.length > 300) {
-		vscode.window.showWarningMessage(`CodeLens AI: são ${files.length} arquivos alterados; divida em partes menores (prepare um subconjunto e gere a mensagem).`);
+		vscode.window.showWarningMessage(`CodeLens IA: são ${files.length} arquivos alterados; divida em partes menores (prepare um subconjunto e gere a mensagem).`);
 		return;
 	}
 	if (repo.state.indexChanges.length) {
@@ -74,7 +74,7 @@ export async function splitCommits(arg?: unknown): Promise<void> {
 
 	let built: { content: string; commits: number } | undefined;
 	try {
-		built = await runCommitTask("CodeLens AI · dividindo em commits", true, async (progress, token) => {
+		built = await runCommitTask("CodeLens IA · dividindo em commits", true, async (progress, token) => {
 			progress.report({ message: "Lendo as alterações…" });
 			const prepStart = Date.now();
 			const [stagedDiff, unstagedDiff, newFiles, recentLog, instructions] = await Promise.all([
@@ -103,7 +103,7 @@ export async function splitCommits(arg?: unknown): Promise<void> {
 
 			const out = await completeWithRetry({
 				prompt,
-				title: "CodeLens AI · divisão em commits",
+				title: "CodeLens IA · divisão em commits",
 				override,
 				parse: (t: string) => commit.parsePlanJson(t, changedPaths),
 				maxAttempts,
@@ -132,7 +132,7 @@ export async function splitCommits(arg?: unknown): Promise<void> {
 	plans.set(doc.uri.toString(), { repo, changed: files, gitPath: git.git?.path || "git" });
 	await vscode.window.showTextDocument(doc, { preview: false });
 	vscode.window.setStatusBarMessage(
-		`CodeLens AI: ${built.commits} commit${built.commits === 1 ? "" : "s"} proposto${built.commits === 1 ? "" : "s"}. Revise e use "Criar commits" no topo do arquivo.`,
+		`CodeLens IA: ${built.commits} commit${built.commits === 1 ? "" : "s"} proposto${built.commits === 1 ? "" : "s"}. Revise e use "Criar commits" no topo do arquivo.`,
 		8000
 	);
 }
@@ -175,7 +175,7 @@ export async function discardPlan(uri: vscode.Uri): Promise<void> {
 export async function applyPlan(uri: vscode.Uri): Promise<void> {
 	const ctx = plans.get(uri.toString());
 	if (!ctx) {
-		vscode.window.showWarningMessage("CodeLens AI: este plano não está mais ativo. Gere a divisão de novo.");
+		vscode.window.showWarningMessage("CodeLens IA: este plano não está mais ativo. Gere a divisão de novo.");
 		return;
 	}
 	const doc = await vscode.workspace.openTextDocument(uri);
@@ -189,7 +189,7 @@ export async function applyPlan(uri: vscode.Uri): Promise<void> {
 	];
 	if (!parsed.commits.length && !errors.length) errors.push("Não há nenhum commit no documento.");
 	if (errors.length) {
-		await vscode.window.showErrorMessage("CodeLens AI: corrija o plano antes de criar os commits.", {
+		await vscode.window.showErrorMessage("CodeLens IA: corrija o plano antes de criar os commits.", {
 			modal: true,
 			detail: errors.slice(0, 5).join("\n"),
 		});
@@ -216,7 +216,7 @@ export async function applyPlan(uri: vscode.Uri): Promise<void> {
 	let headBefore: string | undefined;
 	let failure: unknown;
 
-	await runCommitTask("CodeLens AI · criando commits", false, async (progress) => {
+	await runCommitTask("CodeLens IA · criando commits", false, async (progress) => {
 		try {
 			headBefore = (await git(["rev-parse", "--verify", "-q", "HEAD"])).trim() || undefined;
 		} catch {
@@ -243,7 +243,7 @@ export async function applyPlan(uri: vscode.Uri): Promise<void> {
 	if (failure) {
 		log(`falha ao criar commits: ${describe(failure)}`);
 		const c = await vscode.window.showErrorMessage(
-			`CodeLens AI: o commit ${created.length + 1} de ${n} falhou (${created.length} já criado${created.length === 1 ? "" : "s"}). ${describe(failure)}`,
+			`CodeLens IA: o commit ${created.length + 1} de ${n} falhou (${created.length} já criado${created.length === 1 ? "" : "s"}). ${describe(failure)}`,
 			{ modal: true, detail: "As alterações restantes continuam no seu projeto, e você pode corrigir e gerar a divisão de novo." },
 			"Ver log"
 		);
@@ -260,19 +260,19 @@ export async function applyPlan(uri: vscode.Uri): Promise<void> {
 	await closePlanDocument(uri);
 	const canUndo = !!headBefore && !!lastHead;
 	void vscode.window
-		.showInformationMessage(`CodeLens AI: ${n} commit${n === 1 ? "" : "s"} criado${n === 1 ? "" : "s"}. Nada foi enviado (push).`, ...(canUndo ? ["Desfazer"] : []))
+		.showInformationMessage(`CodeLens IA: ${n} commit${n === 1 ? "" : "s"} criado${n === 1 ? "" : "s"}. Nada foi enviado (push).`, ...(canUndo ? ["Desfazer"] : []))
 		.then(async (c) => {
 			if (c !== "Desfazer" || !headBefore) return;
 			try {
 				if ((await git(["rev-parse", "HEAD"])).trim() !== lastHead) {
-					vscode.window.showWarningMessage("CodeLens AI: o histórico mudou depois da criação, então não desfiz nada.");
+					vscode.window.showWarningMessage("CodeLens IA: o histórico mudou depois da criação, então não desfiz nada.");
 					return;
 				}
 				await git(["reset", "--soft", headBefore]);
 				await ctx.repo.status?.();
-				vscode.window.setStatusBarMessage("CodeLens AI: commits desfeitos (as alterações voltaram para a área de preparação).", 6000);
+				vscode.window.setStatusBarMessage("CodeLens IA: commits desfeitos (as alterações voltaram para a área de preparação).", 6000);
 			} catch (err) {
-				vscode.window.showErrorMessage(`CodeLens AI: não consegui desfazer. ${describe(err)}`);
+				vscode.window.showErrorMessage(`CodeLens IA: não consegui desfazer. ${describe(err)}`);
 			}
 		});
 }

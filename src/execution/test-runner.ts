@@ -61,7 +61,7 @@ export async function validateAndRepairTest(opts: ValidateAndRepairOptions): Pro
 		if (res.ok) {
 			log(`test-runner: ${opts.relTestPath} passou (tentativa ${attempt + 1}) via ${res.command}`);
 			vscode.window.setStatusBarMessage(
-				`CodeLens AI: testes em ${opts.relTestPath} passaram${attempt > 0 ? ` após ${attempt} correção(ões)` : ""}.`,
+				`CodeLens IA: testes em ${opts.relTestPath} passaram${attempt > 0 ? ` após ${attempt} correção(ões)` : ""}.`,
 				6000
 			);
 			return { passed: true, attempts: attempt };
@@ -79,7 +79,7 @@ export async function validateAndRepairTest(opts: ValidateAndRepairOptions): Pro
 	}
 
 	const choice = await vscode.window.showWarningMessage(
-		`CodeLens AI: os testes em ${opts.relTestPath} continuam falhando após ${MAX_TEST_FIX_ATTEMPTS} tentativa(s) de correção.`,
+		`CodeLens IA: os testes em ${opts.relTestPath} continuam falhando após ${MAX_TEST_FIX_ATTEMPTS} tentativa(s) de correção.`,
 		"Ver log"
 	);
 	if (choice === "Ver log") getRuntime().out.show();

@@ -17,8 +17,8 @@ export function updateStatusBar(): void {
 		return;
 	}
 	const model = providerSettings(id).model;
-	statusItem.text = `$(sparkle) CodeLens AI · ${PROVIDER_LABEL[id]}`;
-	statusItem.tooltip = `CodeLens AI usa ${PROVIDER_LABEL[id]}${model ? ` (${model})` : ""}. As ações rodam direto, sem o chat. Clique para trocar o provedor.`;
+	statusItem.text = `$(sparkle) CodeLens IA · ${PROVIDER_LABEL[id]}`;
+	statusItem.tooltip = `CodeLens IA usa ${PROVIDER_LABEL[id]}${model ? ` (${model})` : ""}. As ações rodam direto, sem o chat. Clique para trocar o provedor.`;
 	statusItem.show();
 }
 
@@ -45,7 +45,7 @@ export async function setApiKey(id?: providers.ApiProviderId): Promise<string | 
 	});
 	if (!key?.trim()) return undefined;
 	await getRuntime().secrets.store(secretKey(target), key.trim());
-	vscode.window.setStatusBarMessage(`CodeLens AI: chave de ${PROVIDER_LABEL[target]} salva.`, 4000);
+	vscode.window.setStatusBarMessage(`CodeLens IA: chave de ${PROVIDER_LABEL[target]} salva.`, 4000);
 	return key.trim();
 }
 
@@ -53,7 +53,7 @@ export async function clearApiKey(): Promise<void> {
 	const target = await pickApiProvider("Remover a chave de qual provedor?");
 	if (!target) return;
 	await getRuntime().secrets.delete(secretKey(target));
-	vscode.window.setStatusBarMessage(`CodeLens AI: chave de ${PROVIDER_LABEL[target]} removida.`, 4000);
+	vscode.window.setStatusBarMessage(`CodeLens IA: chave de ${PROVIDER_LABEL[target]} removida.`, 4000);
 }
 
 export async function selectProvider(): Promise<boolean> {
@@ -65,7 +65,7 @@ export async function selectProvider(): Promise<boolean> {
 			description: id === active ? "● ativo" : id === "copilot" ? "chat do Copilot, com @codelens" : "direto, sem chat",
 			id,
 		})),
-		{ placeHolder: "Provedor de IA do CodeLens AI" }
+		{ placeHolder: "Provedor de IA do CodeLens IA" }
 	);
 	if (!choice) return false;
 	let target = vscode.ConfigurationTarget.Global;
@@ -86,7 +86,7 @@ export async function selectProvider(): Promise<boolean> {
 export async function ensureProviderReady(id: ProviderChoice): Promise<boolean> {
 	if (id === "copilot") {
 		if (lmAvailable()) return true;
-		vscode.window.showWarningMessage("CodeLens AI: este IDE não expõe a API de modelos do VS Code (usada pelo Copilot). Escolha um provedor por API.");
+		vscode.window.showWarningMessage("CodeLens IA: este IDE não expõe a API de modelos do VS Code (usada pelo Copilot). Escolha um provedor por API.");
 		return false;
 	}
 	if (id === "custom" && !resolveTarget(id).baseUrl) {
@@ -112,7 +112,7 @@ export async function ensureProviderReady(id: ProviderChoice): Promise<boolean> 
 export async function readyOrChoose(choice: ProviderChoice): Promise<boolean> {
 	if (choice === "copilot" && !lmAvailable()) {
 		const c = await vscode.window.showWarningMessage(
-			"CodeLens AI: este IDE não expõe a API de modelos do VS Code (usada pelo Copilot). Quer escolher um provedor por API agora?",
+			"CodeLens IA: este IDE não expõe a API de modelos do VS Code (usada pelo Copilot). Quer escolher um provedor por API agora?",
 			"Escolher provedor de IA"
 		);
 		return c ? selectProvider() : false;
@@ -138,12 +138,12 @@ export async function selectApiModel(id: providers.ApiProviderId): Promise<strin
 
 	let ids: string[] = [];
 	try {
-		ids = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `CodeLens AI · listando modelos de ${t.label}…` }, () =>
+		ids = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `CodeLens IA · listando modelos de ${t.label}…` }, () =>
 			providers.listModels({ protocol: t.protocol, baseUrl: t.baseUrl, apiKey: key }, { timeoutMs: 20000 })
 		);
 	} catch (err) {
 		log(`listModels ${id}: ${describe(err)}`);
-		vscode.window.showWarningMessage(`CodeLens AI: não consegui listar os modelos (${describe(err)}). Digite o nome do modelo.`);
+		vscode.window.showWarningMessage(`CodeLens IA: não consegui listar os modelos (${describe(err)}). Digite o nome do modelo.`);
 	}
 
 	const MANUAL = "$(edit) Digitar o nome do modelo…";
@@ -209,7 +209,7 @@ async function reportApiError(job: Job, id: providers.ApiProviderId, err: unknow
 	if (code === "model") buttons.push("Escolher modelo");
 	if (code === "quota") buttons.push("Trocar provedor");
 	buttons.push("Ver log");
-	const choice = await vscode.window.showErrorMessage(`CodeLens AI · ${PROVIDER_LABEL[id]}: ${msg}`, ...buttons);
+	const choice = await vscode.window.showErrorMessage(`CodeLens IA · ${PROVIDER_LABEL[id]}: ${msg}`, ...buttons);
 	if (choice === "Definir chave de API") {
 		if (await setApiKey(id)) await runApi(job, id, onRetry);
 	} else if (choice === "Escolher modelo") {
@@ -233,7 +233,7 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 	try {
 		result = await executeApiGeneration(id, prompt, {
 			modelOverride: job.action.model,
-			title: `CodeLens AI · ${job.action.title} · ${job.name}`,
+			title: `CodeLens IA · ${job.action.title} · ${job.name}`,
 			logContext: `API: ${job.action.id} em ${job.name}`,
 		});
 	} catch (err) {
@@ -244,7 +244,7 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 			try {
 				result = await executeApiGeneration(fb.provider, prompt, {
 					modelOverride: fb.model,
-					title: `CodeLens AI · ${job.action.title} · ${job.name} (fallback)`,
+					title: `CodeLens IA · ${job.action.title} · ${job.name} (fallback)`,
 					logContext: `API fallback: ${job.action.id} em ${job.name}`,
 				});
 			} catch (fbErr) {
@@ -267,7 +267,7 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 
 	const { code, explanation } = kind === "replace" ? splitAnswer(result.text) : { code: extractCode(result.text), explanation: "" };
 	if (!code.trim()) {
-		vscode.window.showWarningMessage("CodeLens AI: o modelo não devolveu código.");
+		vscode.window.showWarningMessage("CodeLens IA: o modelo não devolveu código.");
 		return;
 	}
 	const outcome = await deliver(p, code);
@@ -288,7 +288,7 @@ export async function runApi(job: Job, id: providers.ApiProviderId, onRetry: (j:
 				try {
 					const fixRes = await executeApiGeneration(usedProvider, fixPrompt, {
 						modelOverride: job.action.model,
-						title: `CodeLens AI · Corrigindo testes (tentativa ${attempt})`,
+						title: `CodeLens IA · Corrigindo testes (tentativa ${attempt})`,
 						logContext: `API test-fix ${attempt}: ${p.targetTestRel}`,
 					});
 					return fixRes ? extractCode(fixRes.text) : undefined;

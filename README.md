@@ -1,9 +1,9 @@
 <div id="top" align="center">
   <p>🇺🇸 English | 🇧🇷 <a href="https://github.com/heliomarpm/codelens-ai/blob/main/README.pt-Br.md">Português</a></p>
 
-  <img src="https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/logo.png" alt="CodeLens AI" width="128" />
+  <img src="https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/logo.png" alt="CodeLens IA" width="128" />
   <h1>
-    CodeLens AI <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
+    CodeLens IA <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
 
 [![CodeFactor][url-codefactor-badge]][url-codefactor]
@@ -24,12 +24,12 @@
 
 |                     Inline CodeLens Actions                     |            Conventional Commits in Source Control             |
 | :-------------------------------------------------------------: | :-----------------------------------------------------------: |
-| ![CodeLens AI inline actions](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-codelens.png) | ![CodeLens AI commit message](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-commit.png) |
+| ![CodeLens IA inline actions](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-codelens.png) | ![CodeLens IA commit message](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-commit.png) |
 
 ## Quick Start
 
 1. **Install** the extension (from a `.vsix` package or Marketplace when available).
-2. **Choose your AI provider** (optional if you already use GitHub Copilot): run **CodeLens AI: Select AI provider** from the Command Palette.
+2. **Choose your AI provider** (optional if you already use GitHub Copilot): run **CodeLens IA: Select AI provider** from the Command Palette.
 3. **Click any CodeLens** above a function/class — or click the **✨** button in Source Control to generate a Conventional Commit message.
 
 ## Requirements
@@ -42,7 +42,7 @@
 
 ## Security, Privacy, and Telemetry
 
-- **API keys are stored securely:** keys are saved exclusively in VS Code's encrypted vault (**`SecretStorage`**), backed by your operating system's credential manager (Windows Credential Manager, macOS Keychain, or Linux Secret Service/libsecret). They are **never** written to `settings.json`, workspace files, logs, or source code. Manage or remove them anytime with **CodeLens AI: Set API key** and **CodeLens AI: Clear API key**.
+- **API keys are stored securely:** keys are saved exclusively in VS Code's encrypted vault (**`SecretStorage`**), backed by your operating system's credential manager (Windows Credential Manager, macOS Keychain, or Linux Secret Service/libsecret). They are **never** written to `settings.json`, workspace files, logs, or source code. Manage or remove them anytime with **CodeLens IA: Set API key** and **CodeLens IA: Clear API key**.
 - **HTTPS-only transport:** API keys are sent only to the configured provider's own URL over **HTTPS** (`http://` is strictly restricted to `localhost` / loopback).
 - **Untrusted workspace protection:** sensitive settings (`provider`, `fallbackProvider`, `fallbackModel`, `actions`, `actionOverrides`, `commit.provider`, `commit.model`) are blocked in untrusted workspaces. Provider `baseUrl` and `model` are always read from user settings only, never from a repository.
 - **No accidental secret commits:** secret files such as `.env` and private keys are never included automatically by `splitAll`.
@@ -75,11 +75,11 @@ Under **More…**: Explain, Review, Harden, Security, Type/Modernize, Split meth
 
 **In test code** (files matching `codelensAi.testFilePatterns`, methods decorated with `[Fact]`, `#[Test]`, `@test`, or named like `testFoo`/`FooTest`), the **Tests** action is hidden. Use `"hideInTests": true` on any other action for the same behavior. The keyboard command (**Pick action for current symbol**) still lists all actions.
 
-**On errors and warnings (Quick Fix / 💡):** place the cursor on any line with an `Error` or `Warning` diagnostic and open the Quick Fix menu to run **CodeLens AI: Fix error/warning** (`codelensAi.diagnostic.fix`) or **CodeLens AI: Explain error/warning** (`codelensAi.diagnostic.explain`). Both capture a `±10`-line context window and reuse your active provider, fallback, and `applyMode` (`apply` with `Ctrl+Z` or `diff`).
+**On errors and warnings (Quick Fix / 💡):** place the cursor on any line with an `Error` or `Warning` diagnostic and open the Quick Fix menu to run **CodeLens IA: Fix error/warning** (`codelensAi.diagnostic.fix`) or **CodeLens IA: Explain error/warning** (`codelensAi.diagnostic.explain`). Both capture a `±10`-line context window and reuse your active provider, fallback, and `applyMode` (`apply` with `Ctrl+Z` or `diff`).
 
 ## Commit Messages
 
-Where to find **CodeLens AI: Generate commit message** in Source Control:
+Where to find **CodeLens IA: Generate commit message** in Source Control:
 
 - in the `...` (More Actions) menu of the **Changes** or **Staged Changes** group header (also on right-click);
 - in the `...` (More Actions) menu of the Source Control title bar;
@@ -99,16 +99,16 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 - **Format:** `type(scope): subject`, with optional body and footer. Type and `BREAKING CHANGE:` remain in English; the rest follows `codelensAi.commit.language` (`pt-BR` by default, `en`, or `auto`, which matches the language of recent commits).
 - **Breaking change:** detected by the model (removed/renamed public API, changed signature, removed config option, destructive migration). Adds `!` and the `BREAKING CHANGE:` footer.
 - **Emoji:** `codelensAi.commit.emoji` (`auto` | `on` | `off`, default `auto`) enables emoji only if recent commits already use them, matching their position. Legacy `codelensAi.commit.useEmoji` is still respected if explicitly set. Both `on` and `off` **override instructions**. By default the emoji is placed after the colon (`feat: ✨ …`) to preserve compatibility with commitlint and semantic-release. `emojiPosition: "beforeType"` uses gitmoji style.
-- **Split into atomic commits:** command **CodeLens AI: Split pending changes into commits (review and create)** (`codelensAi.commit.splitAll`) proposes multiple atomic commits in an editable Markdown plan. Review, reorder, edit messages, and click **Create commits** at the top of the file (secret files like `.env` and keys are never included automatically).
-- **Pull Request description / Release Notes:** command **CodeLens AI: Generate Pull Request description / Release Notes** (`codelensAi.commit.prDescription`) compares a selected base branch/tag against `HEAD` (`git log --no-merges` + `git diff --stat`) and opens a ready-to-copy Markdown draft in a new tab (also available under the Source Control `...` menu).
-- **Commit message history:** the last 10 generated commit messages per repository are saved locally (`globalState`). Use **CodeLens AI: Restore commit message from history** (`codelensAi.commit.history`) under the Source Control `...` menu to restore one without calling the AI again.
+- **Split into atomic commits:** command **CodeLens IA: Split pending changes into commits (review and create)** (`codelensAi.commit.splitAll`) proposes multiple atomic commits in an editable Markdown plan. Review, reorder, edit messages, and click **Create commits** at the top of the file (secret files like `.env` and keys are never included automatically).
+- **Pull Request description / Release Notes:** command **CodeLens IA: Generate Pull Request description / Release Notes** (`codelensAi.commit.prDescription`) compares a selected base branch/tag against `HEAD` (`git log --no-merges` + `git diff --stat`) and opens a ready-to-copy Markdown draft in a new tab (also available under the Source Control `...` menu).
+- **Commit message history:** the last 10 generated commit messages per repository are saved locally (`globalState`). Use **CodeLens IA: Restore commit message from history** (`codelensAi.commit.history`) under the Source Control `...` menu to restore one without calling the AI again.
 - **Instructions:** `codelensAi.commit.instructions` (text) and `.codelensAi/commit.md` in the repository (shared with the team; command **Create/open project commit instructions**). These are appended to the default rules.
 - **Dedicated provider:** `codelensAi.commit.provider` and `commit.model` let you use a cheaper model specifically for commits.
 - **What is sent to the model:** file summary and diff (size-limited; lockfiles, binaries, and generated files are excluded), branch name, and the last 10 commit subjects. With an API provider, this goes to the chosen provider.
 
 ## AI Providers
 
-`codelensAi.provider` (command **CodeLens AI: Select AI provider**, global or per workspace):
+`codelensAi.provider` (command **CodeLens IA: Select AI provider**, global or per workspace):
 
 | Provider (ID)                           | API Key  | Protocol          | Default Base URL / Notes                                                     |
 | --------------------------------------- | -------- | ----------------- | ---------------------------------------------------------------------------- |
@@ -127,7 +127,7 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 
 - **Keys:** command **Set API key**. Stored in VS Code `SecretStorage`, never in `settings.json`.
 - **Models:** **Select model** lists available models from the provider (no hardcoded names) or accepts manual input.
-- **Without chat, everything runs directly.** Changes are applied in code and explanations go to _Output › CodeLens AI · Explicações_ (`codelensAi.explanationTarget`: `output` | `markdown` | `off`). The status bar shows the active provider.
+- **Without chat, everything runs directly.** Changes are applied in code and explanations go to _Output › CodeLens IA · Explicações_ (`codelensAi.explanationTarget`: `output` | `markdown` | `off`). The status bar shows the active provider.
 - **Explain/Review** write directly to the explanations output. **Tests** opens a new editor alongside with generated tests without scanning the whole project or running the test suite (use Copilot in Agent mode for the full workflow).
 - **Truncated responses** hit by the token limit are never applied (`codelensAi.maxTokens`).
 - **Automatic fallback:** set `codelensAi.fallbackProvider` and `codelensAi.fallbackModel` to automatically fall back when the primary provider hits quota limits (`429`/`402`), `5xx` errors, network failures, or timeouts.
@@ -135,7 +135,7 @@ BREAKING CHANGE: field "cpf" was removed; use "documento".
 
 ## Configuration Examples (`settings.json`)
 
-Model names change frequently, so these examples use `MODEL-NAME`. To see real model names, run **CodeLens AI: Select model**: it fetches the provider's model list and saves your selection.
+Model names change frequently, so these examples use `MODEL-NAME`. To see real model names, run **CodeLens IA: Select model**: it fetches the provider's model list and saves your selection.
 
 **1. Switch everything to another provider** (e.g., DeepSeek). First run **Set API key**.
 
@@ -196,8 +196,8 @@ Action IDs: `refactor`, `harden`, `clean`, `doc`, `test`, `explain`, `review`, `
 - `codelensAi.applyMode`: `apply` (default) or `diff` (shows a diff and asks before applying).
 - `codelensAi.actions`: add/edit actions. Variables: `{{code}}`, `{{language}}`, `{{file}}`, `{{name}}`.
   `type`: `replace` | `doc` | `newFile` | `chat`. `via`: `chat` | `direct`.
-- `codelensAi.modelId`: model for direct actions (**CodeLens AI: Select model**). Empty = last model used in chat; with no history, the first direct action prompts once and saves your choice. If Copilot quota is exceeded, the error offers to pick another model and retry.
-- `codelensAi.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat` (off by default: on failure it shows an error with options and logs details to _Output › CodeLens AI_).
+- `codelensAi.modelId`: model for direct actions (**CodeLens IA: Select model**). Empty = last model used in chat; with no history, the first direct action prompts once and saves your choice. If Copilot quota is exceeded, the error offers to pick another model and retry.
+- `codelensAi.languages`, `symbolKinds`, `minLines`, `chatCommand`, `fallbackToChat` (off by default: on failure it shows an error with options and logs details to _Output › CodeLens IA_).
 
 Requires GitHub Copilot (or an API provider) and a language extension providing _document symbols_ (e.g., C# Dev Kit for C#).
 Legacy `cleanLens.*` settings are migrated on first run, after which you can safely remove them from `settings.json`.
@@ -242,7 +242,7 @@ _Thank you to everyone who has contributed:_
 
 ## 💵 Support the Project
 
-If `CodeLens AI` helps you, consider supporting its development:
+If `CodeLens IA` helps you, consider supporting its development:
 
 [![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
 [![PayPal][url-paypal-badge]][url-paypal]

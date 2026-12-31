@@ -179,7 +179,7 @@ async function deliverTestFile(doc: vscode.TextDocument, job: Job, result: strin
 			await vscode.workspace.applyEdit(we);
 			await vscode.window.showTextDocument(existingDoc, vscode.ViewColumn.Beside);
 			vscode.window.setStatusBarMessage(
-				`CodeLens AI: testes atualizados em ${vscode.workspace.asRelativePath(existingUri)}${source ? ` · ${source}` : ""} (Ctrl+Z desfaz).`,
+				`CodeLens IA: testes atualizados em ${vscode.workspace.asRelativePath(existingUri)}${source ? ` · ${source}` : ""} (Ctrl+Z desfaz).`,
 				6000
 			);
 			return "applied";
@@ -188,7 +188,7 @@ async function deliverTestFile(doc: vscode.TextDocument, job: Job, result: strin
 		if (cfg().get<string>("applyMode", "apply") === "diff") {
 			const proposed = vscode.Uri.from({ scheme: "codelensAi", path: existingUri.path, query: String(Date.now()) });
 			proposals.set(proposed.toString(), updated);
-			await vscode.commands.executeCommand("vscode.diff", existingUri, proposed, `CodeLens AI · Testes · ${job.name}`);
+			await vscode.commands.executeCommand("vscode.diff", existingUri, proposed, `CodeLens IA · Testes · ${job.name}`);
 			const choice = await vscode.window.showInformationMessage(
 				`Atualizar o arquivo de testes ${vscode.workspace.asRelativePath(existingUri)}?`,
 				"Aplicar",
@@ -209,7 +209,7 @@ async function deliverTestFile(doc: vscode.TextDocument, job: Job, result: strin
 	await vscode.workspace.fs.writeFile(targetUri, new TextEncoder().encode(`${result.trimEnd()}\n`));
 	const createdDoc = await vscode.workspace.openTextDocument(targetUri);
 	await vscode.window.showTextDocument(createdDoc, vscode.ViewColumn.Beside);
-	vscode.window.setStatusBarMessage(`CodeLens AI: arquivo de testes criado em ${targetRel}${source ? ` · ${source}` : ""}.`, 6000);
+	vscode.window.setStatusBarMessage(`CodeLens IA: arquivo de testes criado em ${targetRel}${source ? ` · ${source}` : ""}.`, 6000);
 	return "opened";
 }
 
@@ -225,18 +225,18 @@ export async function deliver(p: Prepared, result: string): Promise<Outcome> {
 
 	const apply = async (): Promise<Outcome> => {
 		if (doc.version !== p.version) {
-			vscode.window.showWarningMessage("CodeLens AI: o arquivo mudou durante a geração. Nada foi aplicado.");
+			vscode.window.showWarningMessage("CodeLens IA: o arquivo mudou durante a geração. Nada foi aplicado.");
 			return "stale";
 		}
 		await applyEdit(doc, edit);
-		vscode.window.setStatusBarMessage(`CodeLens AI: "${job.action.title}" aplicado em ${job.name}${p.source ? ` · ${p.source}` : ""} (Ctrl+Z desfaz).`, 6000);
+		vscode.window.setStatusBarMessage(`CodeLens IA: "${job.action.title}" aplicado em ${job.name}${p.source ? ` · ${p.source}` : ""} (Ctrl+Z desfaz).`, 6000);
 		return "applied";
 	};
 
 	if (cfg().get<string>("applyMode", "apply") === "diff") {
 		const proposed = vscode.Uri.from({ scheme: "codelensAi", path: job.uri.path, query: String(Date.now()) });
 		proposals.set(proposed.toString(), applyLineEdit(lines, edit).join("\n"));
-		await vscode.commands.executeCommand("vscode.diff", job.uri, proposed, `CodeLens AI · ${job.action.title} · ${job.name}`);
+		await vscode.commands.executeCommand("vscode.diff", job.uri, proposed, `CodeLens IA · ${job.action.title} · ${job.name}`);
 		const choice = await vscode.window.showInformationMessage(`Aplicar "${job.action.title}" em ${job.name}?`, "Aplicar", "Descartar");
 		proposals.delete(proposed.toString());
 		return choice === "Aplicar" ? apply() : "discarded";

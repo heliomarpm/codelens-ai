@@ -116,18 +116,18 @@ export class DiagnosticCodeActionProvider implements vscode.CodeActionProvider {
 
 		const label = target.severity === vscode.DiagnosticSeverity.Error ? "erro" : "aviso";
 
-		const fix = new vscode.CodeAction(`CodeLens AI: Corrigir ${label}`, vscode.CodeActionKind.QuickFix);
+		const fix = new vscode.CodeAction(`CodeLens IA: Corrigir ${label}`, vscode.CodeActionKind.QuickFix);
 		fix.diagnostics = [target];
 		fix.command = {
-			title: `CodeLens AI: Corrigir ${label}`,
+			title: `CodeLens IA: Corrigir ${label}`,
 			command: "codelensAi.diagnostic.fix",
 			arguments: [doc.uri, target],
 		};
 
-		const explain = new vscode.CodeAction(`CodeLens AI: Explicar ${label}`, vscode.CodeActionKind.QuickFix);
+		const explain = new vscode.CodeAction(`CodeLens IA: Explicar ${label}`, vscode.CodeActionKind.QuickFix);
 		explain.diagnostics = [target];
 		explain.command = {
-			title: `CodeLens AI: Explicar ${label}`,
+			title: `CodeLens IA: Explicar ${label}`,
 			command: "codelensAi.diagnostic.explain",
 			arguments: [doc.uri, target],
 		};

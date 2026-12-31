@@ -75,7 +75,7 @@ describe("diagnostics", () => {
 		});
 
 		const actions = provider.provideCodeActions(doc, range, { diagnostics: [errorDiag] } as vscode.CodeActionContext);
-		expect(actions.map((a) => a.title)).toEqual(["CodeLens AI: Corrigir erro", "CodeLens AI: Explicar erro"]);
+		expect(actions.map((a) => a.title)).toEqual(["CodeLens IA: Corrigir erro", "CodeLens IA: Explicar erro"]);
 		expect(actions[0].command?.command).toBe("codelensAi.diagnostic.fix");
 		expect(actions[1].command?.command).toBe("codelensAi.diagnostic.explain");
 

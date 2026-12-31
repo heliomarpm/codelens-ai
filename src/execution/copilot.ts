@@ -91,16 +91,16 @@ export async function askModel(prompt: string, title: string, preferId?: string,
 
 export async function selectCopilotModel(): Promise<boolean> {
 	if (!lmAvailable()) {
-		vscode.window.showWarningMessage("CodeLens AI: este IDE não expõe a API de modelos do VS Code. Escolha um provedor por API.");
+		vscode.window.showWarningMessage("CodeLens IA: este IDE não expõe a API de modelos do VS Code. Escolha um provedor por API.");
 		return false;
 	}
 	const models = await vscode.lm.selectChatModels({});
 	if (!models.length) {
-		vscode.window.showWarningMessage("CodeLens AI: nenhum modelo disponível. Verifique o GitHub Copilot.");
+		vscode.window.showWarningMessage("CodeLens IA: nenhum modelo disponível. Verifique o GitHub Copilot.");
 		return false;
 	}
 	const items = [
-		{ label: "$(sparkle) Automático", description: "último modelo usado no chat do CodeLens AI", detail: undefined as string | undefined, id: "" },
+		{ label: "$(sparkle) Automático", description: "último modelo usado no chat do CodeLens IA", detail: undefined as string | undefined, id: "" },
 		...models.map((m) => ({ label: m.name, description: `${m.vendor} · ${m.family}`, detail: m.id as string | undefined, id: m.id })),
 	];
 	const choice = await vscode.window.showQuickPick(items, {
@@ -118,7 +118,7 @@ export async function sendPlainChat(prompt: string): Promise<void> {
 		await vscode.commands.executeCommand(chatCommand, { query: prompt });
 	} catch {
 		await vscode.env.clipboard.writeText(prompt);
-		vscode.window.showWarningMessage(`CodeLens AI: não consegui abrir o chat (${chatCommand}). O prompt foi copiado para a área de transferência.`);
+		vscode.window.showWarningMessage(`CodeLens IA: não consegui abrir o chat (${chatCommand}). O prompt foi copiado para a área de transferência.`);
 	}
 }
 
@@ -129,13 +129,13 @@ export async function runDirect(job: Job, onRetry: (j: Job) => Promise<void>, re
 
 	let answer: string | undefined;
 	try {
-		answer = await askModel(prompt, `CodeLens AI · ${job.action.title} · ${job.name}…`, job.action.model);
+		answer = await askModel(prompt, `CodeLens IA · ${job.action.title} · ${job.name}…`, job.action.model);
 	} catch (err) {
 		const msg = describe(err);
 		log(`falha em "${job.action.id}" (${job.name}) com ${lastModelLabel || "modelo desconhecido"}: ${msg}`);
 		if (!lmAvailable()) {
 			const c = await vscode.window.showWarningMessage(
-				"CodeLens AI: este IDE não expõe a API de modelos do VS Code, usada pelo provedor GitHub Copilot. Use um provedor por API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama…).",
+				"CodeLens IA: este IDE não expõe a API de modelos do VS Code, usada pelo provedor GitHub Copilot. Use um provedor por API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama…).",
 				"Escolher provedor de IA"
 			);
 			if (c && (await selectProvider())) await onRetry(job);
@@ -143,13 +143,13 @@ export async function runDirect(job: Job, onRetry: (j: Job) => Promise<void>, re
 		}
 		if (cfg().get<boolean>("fallbackToChat", false)) {
 			await sendPlainChat(p.basePrompt);
-			vscode.window.showInformationMessage(`CodeLens AI: não consegui gerar direto (${msg}). Abri o chat.`);
+			vscode.window.showInformationMessage(`CodeLens IA: não consegui gerar direto (${msg}). Abri o chat.`);
 			return;
 		}
 		const quota = isQuotaError(msg);
 		const text = quota
-			? `CodeLens AI: o modelo "${lastModelLabel}" atingiu o limite de créditos do Copilot. Escolha outro modelo (por exemplo, um que o seu chat ainda aceite).`
-			: `CodeLens AI: não consegui gerar direto no código. ${msg}`;
+			? `CodeLens IA: o modelo "${lastModelLabel}" atingiu o limite de créditos do Copilot. Escolha outro modelo (por exemplo, um que o seu chat ainda aceite).`
+			: `CodeLens IA: não consegui gerar direto no código. ${msg}`;
 		const choice = await vscode.window.showErrorMessage(text, quota ? "Escolher outro modelo" : "Escolher modelo", "Abrir no chat", "Ver log");
 		if (choice === "Escolher outro modelo" || choice === "Escolher modelo") {
 			if ((await selectCopilotModel()) && !retried) await runDirect(job, onRetry, true);
@@ -161,7 +161,7 @@ export async function runDirect(job: Job, onRetry: (j: Job) => Promise<void>, re
 
 	const code = extractCode(answer);
 	if (!code.trim()) {
-		vscode.window.showWarningMessage("CodeLens AI: o modelo não devolveu código.");
+		vscode.window.showWarningMessage("CodeLens IA: o modelo não devolveu código.");
 		return;
 	}
 	await deliver(p, code);
@@ -184,7 +184,7 @@ export async function runViaChat(job: Job, onRetry: (j: Job) => Promise<void>): 
 	setTimeout(() => {
 		if (pending === job) {
 			pending = undefined;
-			vscode.window.showWarningMessage('CodeLens AI: o chat não acionou o participante @codelens. Defina "via": "direct" nas ações para aplicar sem o chat.');
+			vscode.window.showWarningMessage('CodeLens IA: o chat não acionou o participante @codelens. Defina "via": "direct" nas ações para aplicar sem o chat.');
 		}
 	}, 20000);
 }

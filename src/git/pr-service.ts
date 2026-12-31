@@ -54,7 +54,7 @@ export async function generatePrDescription(arg?: unknown): Promise<void> {
 	let usedLabel = providerName;
 
 	try {
-		const res = await runCommitTask("CodeLens AI · Gerando descrição de PR", true, async (progress, token) => {
+		const res = await runCommitTask("CodeLens IA · Gerando descrição de PR", true, async (progress, token) => {
 			progress.report({ message: `Lendo commits desde ${baseRef}…` });
 			const prepStart = Date.now();
 			const [logOut, diffStat] = await Promise.all([
@@ -66,7 +66,7 @@ export async function generatePrDescription(arg?: unknown): Promise<void> {
 				.map((line) => line.trim())
 				.filter(Boolean);
 			if (!commits.length && !diffStat.trim()) {
-				vscode.window.showInformationMessage(`CodeLens AI: não há commits nem diferenças entre ${baseRef} e HEAD.`);
+				vscode.window.showInformationMessage(`CodeLens IA: não há commits nem diferenças entre ${baseRef} e HEAD.`);
 				return undefined;
 			}
 			const prompt = buildPrPrompt({
@@ -79,7 +79,7 @@ export async function generatePrDescription(arg?: unknown): Promise<void> {
 			log(`pr: ${baseRef}..HEAD · ${commits.length} commits · preparo ${Date.now() - prepStart} ms · ${providerName}`);
 			progress.report({ message: `(${providerName})…` });
 			const startedAt = Date.now();
-			const out = await completeText(prompt, "CodeLens AI · descrição de PR", override, token);
+			const out = await completeText(prompt, "CodeLens IA · descrição de PR", override, token);
 			if (!out) return undefined;
 			log(`pr: concluído em ${Date.now() - startedAt} ms (${out.label})`);
 			return out;
@@ -94,11 +94,11 @@ export async function generatePrDescription(arg?: unknown): Promise<void> {
 	}
 
 	if (!content) {
-		vscode.window.showWarningMessage("CodeLens AI: o modelo devolveu uma descrição vazia.");
+		vscode.window.showWarningMessage("CodeLens IA: o modelo devolveu uma descrição vazia.");
 		return;
 	}
 
 	const doc = await vscode.workspace.openTextDocument({ language: "markdown", content: `${content}\n` });
 	await vscode.window.showTextDocument(doc, { preview: false });
-	vscode.window.setStatusBarMessage(`CodeLens AI: descrição de PR gerada (${usedLabel}).`, 5000);
+	vscode.window.setStatusBarMessage(`CodeLens IA: descrição de PR gerada (${usedLabel}).`, 5000);
 }
