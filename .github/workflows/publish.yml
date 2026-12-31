@@ -3,11 +3,14 @@ name: Publish
 # Dispara após conclusão com sucesso do workflow "Semantic Release" (se houver nova release),
 # ou manualmente informando a tag (ex.: v0.6.1) para reexecutar apenas a publicação.
 # Cada registro só é publicado se a variável correspondente for "true".
+# Validação sem nova release: dispare manualmente com uma tag já publicada
+# (ex.: v1.3.0). Com --skip-duplicate, a versão existente é ignorada, mas a
+# autenticação (trusted publishing no Open VSX / PAT no Marketplace) é exercitada.
 on:
   workflow_run:
-    workflows: ["Semantic Release"]
-    types: [completed]
-    branches: [main]
+    workflows: [ "Semantic Release" ]
+    types: [ completed ]
+    branches: [ main ]
 
   workflow_dispatch:
     inputs:
@@ -18,7 +21,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: publish-${{ github.event.workflow_run.id || inputs.tag }}
@@ -37,38 +39,38 @@ jobs:
       has_new_release: ${{ steps.check.outputs.has_new_release }}
       release_tag: ${{ steps.check.outputs.release_tag }}
     steps:
-      - name: Identificar tag da release
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MANUAL_TAG: ${{ inputs.tag }}
-          RUN_CREATED_AT: ${{ github.event.workflow_run.created_at }}
-        shell: bash
-        run: |
-          if [ -n "$MANUAL_TAG" ]; then
-            echo "has_new_release=true" >> "$GITHUB_OUTPUT"
-            echo "release_tag=$MANUAL_TAG" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+    - name: Identificar tag da release
+      id: check
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MANUAL_TAG: ${{ inputs.tag }}
+        RUN_CREATED_AT: ${{ github.event.workflow_run.created_at }}
+      shell: bash
+      run: |
+        if [ -n "$MANUAL_TAG" ]; then
+          echo "has_new_release=true" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$MANUAL_TAG" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
 
-          LATEST_JSON=$(gh release list --repo "${{ github.repository }}" --limit 1 --json tagName,createdAt --jq '.[0] // empty')
-          if [ -z "$LATEST_JSON" ]; then
-            echo "Nenhuma release encontrada."
-            echo "has_new_release=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+        LATEST_JSON=$(gh release list --repo "${{ github.repository }}" --limit 1 --json tagName,createdAt --jq '.[0] // empty')
+        if [ -z "$LATEST_JSON" ]; then
+          echo "Nenhuma release encontrada."
+          echo "has_new_release=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
 
-          TAG=$(echo "$LATEST_JSON" | jq -r '.tagName')
-          REL_DATE=$(echo "$LATEST_JSON" | jq -r '.createdAt')
+        TAG=$(echo "$LATEST_JSON" | jq -r '.tagName')
+        REL_DATE=$(echo "$LATEST_JSON" | jq -r '.createdAt')
 
-          if [ "$REL_DATE" \> "$RUN_CREATED_AT" ] || [ "$REL_DATE" = "$RUN_CREATED_AT" ]; then
-            echo "Nova release detectada: $TAG ($REL_DATE >= $RUN_CREATED_AT)"
-            echo "has_new_release=true" >> "$GITHUB_OUTPUT"
-            echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
-          else
-            echo "Nenhuma nova release gerada neste workflow (última: $TAG em $REL_DATE < $RUN_CREATED_AT)."
-            echo "has_new_release=false" >> "$GITHUB_OUTPUT"
-          fi
+        if [ "$REL_DATE" \> "$RUN_CREATED_AT" ] || [ "$REL_DATE" = "$RUN_CREATED_AT" ]; then
+          echo "Nova release detectada: $TAG ($REL_DATE >= $RUN_CREATED_AT)"
+          echo "has_new_release=true" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+        else
+          echo "Nenhuma nova release gerada neste workflow (última: $TAG em $REL_DATE < $RUN_CREATED_AT)."
+          echo "has_new_release=false" >> "$GITHUB_OUTPUT"
+        fi
 
   package:
     name: "📦 Empacotar"
@@ -77,90 +79,98 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Flags de publicação
-        env:
-          has_new_release: ${{ needs.check-release.outputs.has_new_release }}
-          PUBLISH_VSCODE: ${{ vars.PUBLISH_VSCODE }}
-          PUBLISH_OPENVSX: ${{ vars.PUBLISH_OPENVSX }}
-        shell: bash
-        run: |
-          echo "has_new_release=${has_new_release}"
-          echo "PUBLISH_VSCODE=${PUBLISH_VSCODE:-<nao definida>}"
-          echo "PUBLISH_OPENVSX=${PUBLISH_OPENVSX:-<nao definida>}"
+    - name: Flags de publicação
+      env:
+        has_new_release: ${{ needs.check-release.outputs.has_new_release }}
+        PUBLISH_VSCODE: ${{ vars.PUBLISH_VSCODE }}
+        PUBLISH_OPENVSX: ${{ vars.PUBLISH_OPENVSX }}
+      shell: bash
+      run: |
+        echo "has_new_release=${has_new_release}"
+        echo "PUBLISH_VSCODE=${PUBLISH_VSCODE:-<nao definida>}"
+        echo "PUBLISH_OPENVSX=${PUBLISH_OPENVSX:-<nao definida>}"
 
-      - name: Checkout da tag da release
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.check-release.outputs.release_tag }}
+    - name: Checkout da tag da release
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ needs.check-release.outputs.release_tag }}
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+    - name: Configurar Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: npm
 
-      - name: Instalar dependências
-        run: npm ci
+    - name: Instalar dependências
+      run: npm ci
 
-      - name: Empacotar .vsix
-        run: npx --yes @vscode/vsce package --out "${{ env.VSIX_FILE }}"
+    - name: Empacotar .vsix
+      run: npx --yes @vscode/vsce package --out "${{ env.VSIX_FILE }}"
 
-      - name: Publicar artifact .vsix
-        uses: actions/upload-artifact@v7
-        with:
-          name: vsix
-          path: ${{ env.VSIX_FILE }}
-          retention-days: 1
+    - name: Publicar artifact .vsix
+      uses: actions/upload-artifact@v7
+      with:
+        name: vsix
+        path: ${{ env.VSIX_FILE }}
+        retention-days: 1
 
   publish-openvsx:
     name: Publicar no Open VSX
     needs: package
     if: ${{ vars.PUBLISH_OPENVSX == 'true' }}
     runs-on: ubuntu-latest
-    environment: openvsx
+    environment: marketplace
     permissions:
       contents: read
+      id-token: write   # Obrigatório para o trusted publishing: sem isto o job não obtém o ID token OIDC
+
     steps:
-      - name: Configurar Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+    - name: Configurar Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ env.NODE_VERSION }}
 
-      - name: Baixar artifact .vsix
-        uses: actions/download-artifact@v8
-        with:
-          name: vsix
+    - name: Baixar artifact .vsix
+      uses: actions/download-artifact@v8
+      with:
+        name: vsix
 
-      - name: Exibir a estrutura dos arquivos baixados
-        run: ls -R
+    - name: Exibir a estrutura dos arquivos baixados
+      run: ls -R
 
-      # Configure o segredo OVSX_PAT no ambiente GitHub "openvsx".
-      - name: Publicar no Open VSX
-        # run: npx --yes ovsx publish "${{ env.VSIX_FILE }}" -p "${{ secrets.OVSX_PAT }}"
-        run: npx --yes ovsx publish "${{ env.VSIX_FILE }}" --trusted-publishing
+    # Trusted publishing (sem PAT armazenado). Pré-requisitos no Open VSX:
+    # namespace verificado com owner, Publisher Agreement assinado, ao menos
+    # uma versão já publicada e trusted publisher registrado em
+    # Settings > Trusted Publishers para este repositório, workflow
+    # publish.yml e environment openvsx. Não defina OVSX_PAT neste job:
+    # um PAT presente tem precedência sobre o trusted publishing.
+    - name: Publicar no Open VSX
+      # run: npx --yes ovsx publish "${{ env.VSIX_FILE }}" -p "${{ secrets.OVSX_PAT }}"
+      run: npx --yes ovsx publish "${{ env.VSIX_FILE }}" --trusted-publishing --skip-duplicate
 
 
-  # publish-vscode:
-  #   name: Publicar no VS Code Marketplace
-  #   needs: package
-  #   if: ${{ vars.PUBLISH_VSCODE == 'true' }}
-  #   runs-on: ubuntu-latest
-  #   environment: openvsx
-  #   permissions:
-  #     id-token: write
-  #     contents: read
-  #   steps:
-  #     - name: Baixar artifact .vsix
-  #       uses: actions/download-artifact@v8
-  #       with:
-  #         name: vsix
+  publish-vscode:
+    name: Publicar no VS Code Marketplace
+    needs: package
+    if: ${{ vars.PUBLISH_VSCODE == 'true' }}
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - name: Baixar artifact .vsix
+      uses: actions/download-artifact@v8
+      with:
+        name: vsix
 
-  #     - name: Configurar Node.js
-  #       uses: actions/setup-node@v7
-  #       with:
-  #         node-version: ${{ env.NODE_VERSION }}
+    - name: Configurar Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ env.NODE_VERSION }}
 
-  #     - name: Publicar no VS Code Marketplace
-  #       env:
-  #         VSCE_PAT: ${{ secrets.OVSX_PAT_VSCODE }}
-  #       run: npx --yes @vscode/vsce publish --packagePath "${{ env.VSIX_FILE }}" # --azure-credential
+    - name: Publicar no VS Code Marketplace
+    #   env:
+    #     VSCE_PAT: ${{ secrets.VSCE_PAT }}
+    #   run: npx --yes @vscode/vsce publish --packagePath "${{ env.VSIX_FILE }}" --skip-duplicate # --azure-credential
+      run: npx --yes @vscode/vsce publish --packagePath "${{ env.VSIX_FILE }}" --oidc --skip-duplicate
