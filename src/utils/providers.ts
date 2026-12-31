@@ -95,7 +95,7 @@ export function assertSafeBaseUrl(baseUrl: string): void {
 }
 
 function headersFor(t: ProviderTarget, withJsonBody = true): Record<string, string> {
-	const h: Record<string, string> = { "user-agent": "codelens-ia" };
+	const h: Record<string, string> = { "user-agent": "codelens-ai" };
 	if (withJsonBody) h["content-type"] = "application/json";
 	if (t.protocol === "anthropic") {
 		h["anthropic-version"] = ANTHROPIC_VERSION;

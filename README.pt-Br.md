@@ -1,7 +1,7 @@
 <div id="top" align="center">
   <p>🇺🇸 <a href="README.md">English</a> | 🇧🇷 Português</p>
 
-  <img src="https://raw.githubusercontent.com/heliomarpm/codelens-ia/main/assets/logo.png" alt="CodeLens IA" width="128" />
+  <img src="https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/logo.png" alt="CodeLens IA" width="128" />
   <h1>
     CodeLens IA <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
@@ -27,7 +27,7 @@ mais **mensagens de commit no padrão Conventional Commits** geradas a partir da
 
 |                   Ações CodeLens na linha                    |                  Mensagens de commit no Source Control                  |
 | :-----------------------------: | :---------------------------------------------------------------------: |
-| ![Ações CodeLens na linha](https://raw.githubusercontent.com/heliomarpm/codelens-ia/main/assets/screenshot-codelens.png) | ![Mensagem de commit no Source Control](https://raw.githubusercontent.com/heliomarpm/codelens-ia/main/assets/screenshot-commit.png) |
+| ![Ações CodeLens na linha](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-codelens.png) | ![Mensagem de commit no Source Control](https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/screenshot-commit.png) |
 
 ## Início rápido
 
@@ -248,8 +248,8 @@ Configurações antigas `cleanLens.*` são migradas na primeira execução. Depo
 
 ## 📚 Documentação
 
-- 🤝 **[Contribuindo](https://github.com/heliomarpm/codelens-ia/blob/main/docs/CONTRIBUTING.md)** — Conventional Commits e suíte de testes.
-- 📜 **[Código de Conduta](https://github.com/heliomarpm/codelens-ia/blob/main/docs/CODE_OF_CONDUCT.md)** — Diretrizes da comunidade.
+- 🤝 **[Contribuindo](https://github.com/heliomarpm/codelens-ai/blob/main/docs/CONTRIBUTING.md)** — Conventional Commits e suíte de testes.
+- 📜 **[Código de Conduta](https://github.com/heliomarpm/codelens-ai/blob/main/docs/CODE_OF_CONDUCT.md)** — Diretrizes da comunidade.
 
 ---
 
@@ -265,7 +265,7 @@ Contribuições são bem-vindas, de diversas formas:
 
 _Obrigado a todos que já contribuíram:_
 
-[![Contributors](https://contrib.rocks/image?repo=heliomarpm/codelens-ia)](https://github.com/heliomarpm/codelens-ia/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=heliomarpm/codelens-ai)](https://github.com/heliomarpm/codelens-ai/graphs/contributors)
 
 ## 💵 Apoie o Projeto
 
@@ -278,7 +278,7 @@ Se o `CodeLens IA` ajuda você, considere apoiar o seu desenvolvimento:
 
 ## 📝 Licença
 
-Distribuído sob a licença [MIT License](https://github.com/heliomarpm/codelens-ia/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
+Distribuído sob a licença [MIT License](https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
 
 Sinta-se à vontade para usar, personalizar e estender esses recursos em seus próprios ambientes de desenvolvimento.
 
@@ -290,17 +290,17 @@ Sinta-se à vontade para usar, personalizar e estender esses recursos em seus pr
 
 <!-- other badges -->
 
-[url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ia
-[url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ia/badge
+[url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai
+[url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/codelens-ai/badge
 [url-github-sponsors]: https://github.com/sponsors/heliomarpm
 [url-github-sponsors-badge]: https://img.shields.io/badge/GitHub%20-Sponsor-1C1E26?style=for-the-badge&labelColor=1C1E26&color=db61a2
 [url-kofi]: https://ko-fi.com/heliomarpm
 [url-kofi-badge]: https://img.shields.io/badge/kofi-1C1E26?style=for-the-badge&labelColor=1C1E26&color=ff5f5f
 [url-liberapay]: https://liberapay.com/heliomarpm
 [url-liberapay-badge]: https://img.shields.io/badge/liberapay-1C1E26?style=for-the-badge&labelColor=1C1E26&color=f6c915
-[url-license]: https://github.com/heliomarpm/codelens-ia/blob/main/LICENSE
+[url-license]: https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE
 [url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg
 [url-paypal]: https://bit.ly/paypal-sponsor-heliomarpm
 [url-paypal-badge]: https://img.shields.io/badge/donate%20on-paypal-1C1E26?style=for-the-badge&labelColor=1C1E26&color=0475fe
-[url-test]: https://github.com/heliomarpm/codelens-ia/actions/workflows/ci.yml
-[url-test-badge]: https://github.com/heliomarpm/codelens-ia/actions/workflows/ci.yml/badge.svg
+[url-test]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml
+[url-test-badge]: https://github.com/heliomarpm/codelens-ai/actions/workflows/ci.yml/badge.svg
