@@ -4,6 +4,20 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 
 O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+
+# [1.3.0](https://github.com/heliomarpm/codelens-ai/compare/v1.2.0...v1.3.0) (2026-12-30)
+
+
+### Features
+
+* ✨ adicionar provedores: groq, openrouter, cerebras, codestral, mistral ([a689454](https://github.com/heliomarpm/codelens-ai/commit/a689454a454c3a96aaf517c0db1d0e2bd2ee3e06))
+* 📝 adicionar histórico de commits ([2b801f3](https://github.com/heliomarpm/codelens-ai/commit/2b801f3a3338a8916c945fb0654ceeb4e3e0c5e2))
+* **config:** ✨ adiciona suporte a múltiplos provedores e modo de fallback ([735aa87](https://github.com/heliomarpm/codelens-ai/commit/735aa8758befa3352febd3c6403f26b435f1b3d5))
+* **diagnostics:** ✨ adicionar ações de diagnóstico ([a0c20e4](https://github.com/heliomarpm/codelens-ai/commit/a0c20e40aae165c6a6558f2708b8d22af4c6fc4f))
+* **tests:** ✨ detectar framework, ler imports e atualizar arquivo de teste existente ([56c4e39](https://github.com/heliomarpm/codelens-ai/commit/56c4e39812687cc07cf98f685c6d7dd4f8592500))
+* **tests:** ✨ validar e reparar testes gerados automaticamente ([f8dc315](https://github.com/heliomarpm/codelens-ai/commit/f8dc3157788ac279a581db4bc721b5870df33732))
+* **utils:** ✨ adiciona novos provedores de IA e suporte a esforço de raciocínio ([e06de36](https://github.com/heliomarpm/codelens-ai/commit/e06de367da5ef3867abb04683990cabbad12ff21))
+
 # [1.2.0](https://github.com/heliomarpm/codelens-ai/compare/v1.1.0...v1.2.0) (2026-12-27)
 
 ### Features
