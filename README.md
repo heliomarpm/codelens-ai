@@ -1,5 +1,5 @@
 <div id="top" align="center">
-  <p>🇺🇸 English | 🇧🇷 <a href="README.pt-Br.md">Português</a></p>
+  <p>🇺🇸 English | 🇧🇷 <a href="https://github.com/heliomarpm/codelens-ai/blob/main/README.pt-Br.md">Português</a></p>
 
   <img src="https://raw.githubusercontent.com/heliomarpm/codelens-ai/main/assets/logo.png" alt="CodeLens AI" width="128" />
   <h1>
