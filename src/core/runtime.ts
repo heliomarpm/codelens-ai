@@ -11,17 +11,17 @@ interface RuntimeState {
 let runtime: RuntimeState | undefined;
 
 export function initRuntime(context: vscode.ExtensionContext): RuntimeState {
-	const expl = vscode.window.createOutputChannel("CodeLens AI · Explicações");
+	const expl = vscode.window.createOutputChannel("CodeLens IA · Explicações");
 	const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
 	statusItem.command = "codelensAi.selectProvider";
-	const out = vscode.window.createOutputChannel("CodeLens AI");
+	const out = vscode.window.createOutputChannel("CodeLens IA");
 	context.subscriptions.push(expl, statusItem, out);
 	runtime = { state: context.globalState, secrets: context.secrets, out, expl, statusItem };
 	return runtime;
 }
 
 export function getRuntime(): RuntimeState {
-	if (!runtime) throw new Error("CodeLens AI runtime ainda não foi inicializado.");
+	if (!runtime) throw new Error("CodeLens IA runtime ainda não foi inicializado.");
 	return runtime;
 }
 

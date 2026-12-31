@@ -1,7 +1,7 @@
 {
-  "name": "codelens-ai",
+  "name": "codelens-ia",
   "version": "1.4.0",
-  "displayName": "CodeLens AI",
+  "displayName": "CodeLens IA",
   "description": "Ações de IA acima de cada função e classe (refatorar, documentar, testar, revisar) e mensagens de commit no padrão Conventional Commits. Use o Copilot ou a sua chave de API (Anthropic, OpenAI, Gemini, DeepSeek, Ollama).",
   "publisher": "heliomarpm",
   "icon": "assets/icon.png",
@@ -33,35 +33,35 @@
     "commands": [
       {
         "command": "codelensAi.run",
-        "title": "CodeLens AI: Executar ação"
+        "title": "CodeLens IA: Executar ação"
       },
       {
         "command": "codelensAi.more",
-        "title": "CodeLens AI: Mais ações"
+        "title": "CodeLens IA: Mais ações"
       },
       {
         "command": "codelensAi.pick",
-        "title": "CodeLens AI: Escolher ação para o símbolo atual"
+        "title": "CodeLens IA: Escolher ação para o símbolo atual"
       },
       {
         "command": "codelensAi.selectModel",
-        "title": "CodeLens AI: Escolher modelo"
+        "title": "CodeLens IA: Escolher modelo"
       },
       {
         "command": "codelensAi.selectProvider",
-        "title": "CodeLens AI: Escolher provedor de IA"
+        "title": "CodeLens IA: Escolher provedor de IA"
       },
       {
         "command": "codelensAi.setApiKey",
-        "title": "CodeLens AI: Definir chave de API"
+        "title": "CodeLens IA: Definir chave de API"
       },
       {
         "command": "codelensAi.clearApiKey",
-        "title": "CodeLens AI: Remover chave de API"
+        "title": "CodeLens IA: Remover chave de API"
       },
       {
         "command": "codelensAi.commit.generate",
-        "title": "CodeLens AI: Gerar mensagem de commit",
+        "title": "CodeLens IA: Gerar mensagem de commit",
         "icon": {
           "light": "assets/icon-dark.png",
           "dark": "assets/icon-light.png"
@@ -69,54 +69,54 @@
       },
       {
         "command": "codelensAi.commit.editInstructions",
-        "title": "CodeLens AI: Criar/abrir instruções de commit do projeto"
+        "title": "CodeLens IA: Criar/abrir instruções de commit do projeto"
       },
       {
         "command": "codelensAi.commit.cancel",
-        "title": "CodeLens AI: Gerando commit… (clique para cancelar)",
+        "title": "CodeLens IA: Gerando commit… (clique para cancelar)",
         "icon": "$(loading~spin)"
       },
       {
         "command": "codelensAi.commit.splitAll",
-        "title": "CodeLens AI: Dividir alterações pendentes em commits (revisar e criar)"
+        "title": "CodeLens IA: Dividir alterações pendentes em commits (revisar e criar)"
       },
       {
         "command": "codelensAi.commit.applyPlan",
-        "title": "CodeLens AI: Criar os commits do plano"
+        "title": "CodeLens IA: Criar os commits do plano"
       },
       {
         "command": "codelensAi.commit.discardPlan",
-        "title": "CodeLens AI: Descartar o plano de commits"
+        "title": "CodeLens IA: Descartar o plano de commits"
       },
       {
         "command": "codelensAi.commit.prDescription",
-        "title": "CodeLens AI: Gerar descrição de Pull Request / Release Notes"
+        "title": "CodeLens IA: Gerar descrição de Pull Request / Release Notes"
       },
       {
         "command": "codelensAi.commit.history",
-        "title": "CodeLens AI: Restaurar mensagem de commit do histórico"
+        "title": "CodeLens IA: Restaurar mensagem de commit do histórico"
       },
       {
         "command": "codelensAi.diagnostic.fix",
-        "title": "CodeLens AI: Corrigir erro/aviso"
+        "title": "CodeLens IA: Corrigir erro/aviso"
       },
       {
         "command": "codelensAi.diagnostic.explain",
-        "title": "CodeLens AI: Explicar erro/aviso"
+        "title": "CodeLens IA: Explicar erro/aviso"
       }
     ],
     "chatParticipants": [
       {
         "id": "codelensAi.assistant",
         "name": "codelens",
-        "fullName": "CodeLens AI",
+        "fullName": "CodeLens IA",
         "description": "Aplica a ação escolhida no código e explica o que mudou.",
         "isSticky": false
       }
     ],
     "configuration": [
       {
-        "title": "CodeLens AI · Geral",
+        "title": "CodeLens IA · Geral",
         "order": 1,
         "properties": {
           "codelensAi.enabled": {
@@ -222,7 +222,7 @@
         }
       },
       {
-        "title": "CodeLens AI · Ações",
+        "title": "CodeLens IA · Ações",
         "order": 2,
         "properties": {
           "codelensAi.actions": {
@@ -446,7 +446,7 @@
                 },
                 "model": {
                   "type": "string",
-                  "description": "Nome do modelo (use \"CodeLens AI: Escolher modelo\" para ver os nomes disponíveis)."
+                  "description": "Nome do modelo (use \"CodeLens IA: Escolher modelo\" para ver os nomes disponíveis)."
                 }
               },
               "additionalProperties": false
@@ -480,7 +480,7 @@
             ],
             "default": "output",
             "enumDescriptions": [
-              "Painel Output › \"CodeLens AI · Explicações\" (padrão, com histórico).",
+              "Painel Output › \"CodeLens IA · Explicações\" (padrão, com histórico).",
               "Markdown renderizado ao lado (reaproveita a mesma aba).",
               "Sem explicação (também gasta menos tokens)."
             ],
@@ -496,7 +496,7 @@
         }
       },
       {
-        "title": "CodeLens AI · Provedores e Modelos",
+        "title": "CodeLens IA · Provedores e Modelos",
         "order": 3,
         "properties": {
           "codelensAi.provider": {
@@ -530,20 +530,20 @@
               "Modelo local via Ollama (sem chave; o código não sai da máquina). Ações sempre diretas.",
               "Outro serviço compatível com OpenAI/Anthropic (LM Studio, Azure, vLLM…), configurado em codelensAi.providers.custom."
             ],
-            "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens AI: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor.",
+            "description": "Provedor de IA. Pode ser definido por workspace. Chaves de API ficam no cofre do VS Code (comando \"CodeLens IA: Definir chave de API\"). Com provedor por API, os trechos de código são enviados a esse provedor.",
             "order": 10
           },
           "codelensAi.modelId": {
             "type": "string",
             "default": "",
-            "description": "Modelo das ações diretas (via: direct, ex.: Documentar). Vazio = último modelo usado no chat do CodeLens AI; se não houver, pergunta uma vez na primeira ação direta e grava a escolha. Ações via chat sempre usam o modelo selecionado no chat. Comando: \"CodeLens AI: Escolher modelo\".",
+            "description": "Modelo das ações diretas (via: direct, ex.: Documentar). Vazio = último modelo usado no chat do CodeLens IA; se não houver, pergunta uma vez na primeira ação direta e grava a escolha. Ações via chat sempre usam o modelo selecionado no chat. Comando: \"CodeLens IA: Escolher modelo\".",
             "order": 20
           },
           "codelensAi.providers": {
             "type": "object",
             "scope": "application",
             "default": {},
-            "description": "Modelo e endereço de cada provedor por API. Só vale nas configurações de usuário (um projeto não pode redirecionar a sua chave). Use o comando \"CodeLens AI: Escolher modelo\" para preencher o modelo a partir da lista do provedor.",
+            "description": "Modelo e endereço de cada provedor por API. Só vale nas configurações de usuário (um projeto não pode redirecionar a sua chave). Use o comando \"CodeLens IA: Escolher modelo\" para preencher o modelo a partir da lista do provedor.",
             "properties": {
               "anthropic": {
                 "type": "object",
@@ -758,7 +758,7 @@
         }
       },
       {
-        "title": "CodeLens AI · Commits",
+        "title": "CodeLens IA · Commits",
         "order": 4,
         "properties": {
           "codelensAi.commit.provider": {

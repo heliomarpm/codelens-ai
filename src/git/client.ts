@@ -76,7 +76,7 @@ export async function resolveRepository(git: GitApi, arg: unknown): Promise<GitR
 export async function acquireRepository(arg: unknown): Promise<{ git: GitApi; repo: GitRepository } | undefined> {
 	const git = await getGitApi();
 	if (!git?.repositories.length) {
-		vscode.window.showWarningMessage("CodeLens AI: não encontrei um repositório Git aberto (a extensão Git do VS Code precisa estar ativa).");
+		vscode.window.showWarningMessage("CodeLens IA: não encontrei um repositório Git aberto (a extensão Git do VS Code precisa estar ativa).");
 		return undefined;
 	}
 	const repo = await resolveRepository(git, arg);

@@ -12,7 +12,7 @@ import { getCommitHistory, saveCommitHistory } from "./commit-history";
 
 const COMMIT_TEMPLATE = `# Instruções de commit deste projeto
 
-Estas regras são somadas às configurações do CodeLens AI e prevalecem sobre o estilo padrão.
+Estas regras são somadas às configurações do CodeLens IA e prevalecem sobre o estilo padrão.
 O emoji e o idioma são controlados por \`codelensAi.commit.emoji\` e \`codelensAi.commit.language\`.
 
 **Commits atômicos**: uma mudança lógica coesa por commit. Não misture refatoração, formatação e regra de negócio no mesmo commit; isso impede cherry-pick e rollback seguros.
@@ -44,7 +44,7 @@ export const setBusyContext = (busy: boolean) => vscode.commands.executeCommand(
 /** Só uma geração de commit por vez; enquanto roda, o ícone do botão gira e o clique cancela. */
 export async function withCommitBusy<T>(fn: (token: vscode.CancellationToken) => Thenable<T>): Promise<T | undefined> {
 	if (commitCts) {
-		vscode.window.showInformationMessage("CodeLens AI: já há uma geração de commit em andamento. Clique no ícone girando para cancelar.");
+		vscode.window.showInformationMessage("CodeLens IA: já há uma geração de commit em andamento. Clique no ícone girando para cancelar.");
 		return undefined;
 	}
 	const cts = new vscode.CancellationTokenSource();
@@ -79,7 +79,7 @@ export async function runCommitTask<T>(
 
 export function cancelCommit(): void {
 	if (commitCts) {
-		vscode.window.setStatusBarMessage("CodeLens AI: cancelando…", 3000);
+		vscode.window.setStatusBarMessage("CodeLens IA: cancelando…", 3000);
 		commitCts.cancel();
 	}
 }
@@ -236,7 +236,7 @@ export async function reportCommitError(err: unknown, choice: ProviderChoice, re
 	if (code === "auth" && choice !== "copilot") buttons.push("Definir chave de API");
 	if (code === "model" || (choice === "copilot" && isQuotaError(msg))) buttons.push("Escolher modelo");
 	buttons.push("Escolher provedor de IA", "Ver log");
-	const c = await vscode.window.showErrorMessage(`CodeLens AI: não consegui gerar o commit. ${msg}`, ...buttons);
+	const c = await vscode.window.showErrorMessage(`CodeLens IA: não consegui gerar o commit. ${msg}`, ...buttons);
 	if (c === "Tentar novamente") await retry();
 	else if (c === "Definir chave de API" && choice !== "copilot") {
 		if (await setApiKey(choice)) await retry();
@@ -270,7 +270,7 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 	const untracked = useStaged ? [] : (repo.state.untrackedChanges ?? []).map((c) => vscode.workspace.asRelativePath(c.uri, false));
 	if (!useStaged) {
 		if (!repo.state.workingTreeChanges.length && !untracked.length) {
-			vscode.window.showInformationMessage("CodeLens AI: não há alterações para commitar.");
+			vscode.window.showInformationMessage("CodeLens IA: não há alterações para commitar.");
 			return;
 		}
 		if (!fromWorkingTree) {
@@ -287,13 +287,13 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 
 	let result: CommitResult | undefined;
 	try {
-		result = await runCommitTask("CodeLens AI · Gerando mensagem de commit", true, async (progress, token) => {
+		result = await runCommitTask("CodeLens IA · Gerando mensagem de commit", true, async (progress, token) => {
 			progress.report({ message: "Lendo as alterações…" });
 			const prepStart = Date.now();
 			const [diff, recentLog, instructions] = await Promise.all([repo.diff(useStaged), repo.log({ maxEntries: 10 }).catch(() => []), loadCommitInstructions(repo)]);
 			const prepMs = Date.now() - prepStart;
 			if (!diff.trim() && !untracked.length) {
-				vscode.window.showInformationMessage("CodeLens AI: o diff está vazio.");
+				vscode.window.showInformationMessage("CodeLens IA: o diff está vazio.");
 				return undefined;
 			}
 			const recentAll = recentLog.map((c) => c.message.split("\n")[0]);
@@ -313,7 +313,7 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 
 			const out = await completeWithRetry({
 				prompt,
-				title: "CodeLens AI · mensagem de commit",
+				title: "CodeLens IA · mensagem de commit",
 				override,
 				parse: commit.parseCommitJson,
 				maxAttempts,
@@ -349,11 +349,11 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 	if (!result) return;
 
 	if (!result.message.trim()) {
-		vscode.window.showWarningMessage("CodeLens AI: o modelo devolveu uma mensagem vazia.");
+		vscode.window.showWarningMessage("CodeLens IA: o modelo devolveu uma mensagem vazia.");
 		return;
 	}
 	if (result.malformed) {
-		vscode.window.showWarningMessage("CodeLens AI: o modelo não devolveu o formato esperado; a mensagem pode não seguir o Conventional Commits. Revise antes de commitar.");
+		vscode.window.showWarningMessage("CodeLens IA: o modelo não devolveu o formato esperado; a mensagem pode não seguir o Conventional Commits. Revise antes de commitar.");
 	}
 	if (repo.inputBox.value.trim()) {
 		const c = await vscode.window.showInformationMessage("Já existe uma mensagem no campo de commit. Substituir?", "Substituir", "Cancelar");
@@ -366,17 +366,17 @@ export async function generateCommitMessage(arg: unknown, onSplitCommits: (a?: u
 		createdAt: Date.now(),
 	});
 	vscode.window.setStatusBarMessage(
-		`CodeLens AI: mensagem gerada (${result.label})${result.attempts > 1 ? ` · ${result.attempts} tentativas` : ""}${result.breaking ? " · breaking change detectada" : ""}.`,
+		`CodeLens IA: mensagem gerada (${result.label})${result.attempts > 1 ? ` · ${result.attempts} tentativas` : ""}${result.breaking ? " · breaking change detectada" : ""}.`,
 		6000
 	);
 	if (result.atomicWarning) {
 		void vscode.window
-			.showInformationMessage(`CodeLens AI: estas alterações parecem misturar assuntos (${result.atomicWarning}). Quer dividir em commits atômicos?`, "Dividir em commits")
+			.showInformationMessage(`CodeLens IA: estas alterações parecem misturar assuntos (${result.atomicWarning}). Quer dividir em commits atômicos?`, "Dividir em commits")
 			.then((c) => {
 				if (!c) return;
 				void onSplitCommits(arg).catch((err) => {
 					log(`falha ao iniciar divisão de commits: ${describe(err)}`);
-					void vscode.window.showErrorMessage(`CodeLens AI: não consegui dividir em commits. ${describe(err)}`);
+					void vscode.window.showErrorMessage(`CodeLens IA: não consegui dividir em commits. ${describe(err)}`);
 				});
 			});
 	}
@@ -386,7 +386,7 @@ export async function editCommitInstructions(): Promise<void> {
 	const rel = cfg().get<string>("commit.instructionsFile", ".codelensAi/commit.md").trim() || ".codelensAi/commit.md";
 	const folder = vscode.workspace.workspaceFolders?.[0];
 	if (!folder) {
-		vscode.window.showWarningMessage("CodeLens AI: abra uma pasta para criar as instruções de commit do projeto.");
+		vscode.window.showWarningMessage("CodeLens IA: abra uma pasta para criar as instruções de commit do projeto.");
 		return;
 	}
 	const parts = rel.split(/[\\/]/);
@@ -407,7 +407,7 @@ export async function restoreCommitMessage(arg?: unknown): Promise<void> {
 
 	const history = getCommitHistory(getRuntime().state, repo.rootUri.fsPath);
 	if (!history.length) {
-		vscode.window.showInformationMessage("CodeLens AI: não há mensagens de commit no histórico deste repositório.");
+		vscode.window.showInformationMessage("CodeLens IA: não há mensagens de commit no histórico deste repositório.");
 		return;
 	}
 
@@ -431,5 +431,5 @@ export async function restoreCommitMessage(arg?: unknown): Promise<void> {
 		if (c !== "Substituir") return;
 	}
 	repo.inputBox.value = picked.entry.message;
-	vscode.window.setStatusBarMessage(`CodeLens AI: mensagem restaurada do histórico (${picked.entry.label}).`, 5000);
+	vscode.window.setStatusBarMessage(`CodeLens IA: mensagem restaurada do histórico (${picked.entry.label}).`, 5000);
 }

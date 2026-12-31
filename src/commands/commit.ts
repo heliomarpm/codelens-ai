@@ -942,7 +942,7 @@ const NOT_INCLUDED = "=== NÃO INCLUÍDOS ===";
 export function renderPlanDoc(commits: { files: string[]; message: string }[], notes: { leftover?: string[]; secrets?: string[]; unknown?: string[] } = {}): string {
 	const out = [
 		PLAN_MARK,
-		"# CodeLens AI · commits propostos",
+		"# CodeLens IA · commits propostos",
 		"",
 		"Revise antes de criar. Você pode editar as mensagens, mover arquivos entre os commits, reordenar os blocos",
 		'e apagar um bloco inteiro (os arquivos dele não serão commitados). Depois use "Criar commits" no topo deste arquivo.',
