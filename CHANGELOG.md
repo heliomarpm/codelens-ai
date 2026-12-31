@@ -5,6 +5,13 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
+## [1.4.3](https://github.com/heliomarpm/codelens-ai/compare/v1.4.2...v1.4.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **package:** 🛠️ remover palavras-chave desatualizadas ([45d5613](https://github.com/heliomarpm/codelens-ai/commit/45d56134b762cc5c9fddd75dec48b6db1efd7ee3))
+
 ## [1.4.1](https://github.com/heliomarpm/codelens-ai/compare/v1.4.0...v1.4.1) (2026-12-31)
 
 
